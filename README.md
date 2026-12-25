@@ -28,9 +28,10 @@ no device reconfiguration, separate MQTT setup, or change to the Locus-Home
 app, backend or firmware required. It does not offer a local/offline control
 mode. A working internet connection and Locus-Home account are required.
 
-**Release status:** Version 1.0.0 release candidate. Relay functionality has
-been verified in a real Home Assistant installation. Public distribution is
-pending final live validation and release approval.
+**Release status:** Version 1.0.0, early access for final acceptance testing.
+Relay functionality has been verified in a real Home Assistant installation.
+The repository is public; Marketplace catalog inclusion and final live
+validation are pending.
 
 See [CHANGELOG.md](CHANGELOG.md) for version history and release notes.
 
@@ -41,8 +42,9 @@ See [CHANGELOG.md](CHANGELOG.md) for version history and release notes.
 - A verified Locus-Home account and at least one supported device already
   configured and visible in the Locus-Home app.
 - Internet access from Home Assistant to the Locus-Home service.
-- Access to the Home Assistant configuration directory (for example via Samba,
-  File Editor or SSH) and to this repository.
+- For Marketplace installation, administrator access to Home Assistant and a
+  connected GitHub account. For manual installation instead, access to the
+  Home Assistant configuration directory.
 
 Supported functionality: on/off relay control and independent dimmer control
 for MPC/SmartRelay. The device's existing Locus-Home configuration selects
@@ -61,22 +63,32 @@ control; retain independent safety and temperature protection.
 
 ## 2. Install the integration
 
-### Marketplace / HACS (planned)
+### Marketplace / HACS (recommended)
 
-Once this repository is made public, it can be added as a custom repository
-in Home Assistant Marketplace (HACS on earlier installations). Search the
-catalog for **Locus-Home**, or add `https://github.com/smoofit/locus-home-ha`
-as a custom integration repository if it is not listed. Install the integration
-and restart Home Assistant. Catalog inclusion is not yet approved.
+The repository is public but not yet listed in the default Marketplace catalog.
+Add it as a custom integration repository using the following link:
+
+[![Open Locus-Home in Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=smoofit&repository=locus-home-ha&category=integration)
+
+1. Open the link in your own Home Assistant instance (Marketplace, or HACS
+   on earlier versions). Connect your GitHub account if asked.
+2. Add `https://github.com/smoofit/locus-home-ha` as a custom repository of
+   category **Integration** if prompted.
+3. Open **Locus-Home**, select version 1.0.0 when released, and install it.
+4. Restart Home Assistant, then connect your account as described below.
+
+If you previously installed Locus-Home manually, back up your installation.
+Keep your existing production account entry and entity identities; use the
+Marketplace installation to manage the same `locus_home` integration.
 
 ### Manual installation
 
-During private release-candidate testing, authorized testers can install the
-integration directly:
+For installation without Marketplace/HACS:
 
 1. Back up your Home Assistant configuration.
-2. Open this GitHub repository, select the approved release (or `main` for
-   authorized candidate testing), and choose **Code → Download ZIP**.
+2. Open [Releases](https://github.com/smoofit/locus-home-ha/releases), select
+   the desired release and download its source code ZIP. For acceptance testing
+   before a release is published, download `main` via **Code → Download ZIP**.
 3. Extract the archive and locate `custom_components/locus_home`.
 4. Copy the complete `locus_home` folder, including its `brand` subfolder,
    into the `custom_components` directory in Home Assistant's configuration
@@ -260,9 +272,8 @@ Tests use synthetic data and a loopback-only broker; they never contact live
 services. The repository must contain only the minimum external client
 contract and approved brand assets. Never commit account credentials,
 internal service documentation, private keys or real customer payloads.
-Public distribution requires separate approval, including the remaining live
-validation, a server-side authorization review and a distribution/security
-review. Passing client tests alone does not certify the cloud service or
+Catalog submission requires approval after the remaining live validation,
+server-side authorization review and distribution/security review. Passing client tests alone does not certify the cloud service or
 physical equipment.
 
 ## License

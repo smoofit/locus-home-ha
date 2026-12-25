@@ -1,6 +1,6 @@
 # Release notes
 
-## 1.0.0 — Initial release candidate
+## 1.0.0 — Initial public release
 
 - Automatic discovery of supported Locus-Home relay and dimmer devices.
 - Independent relay and 0–10 V dimmer controls on a combined SmartRelay
@@ -15,6 +15,6 @@
 - Installation, upgrade, troubleshooting and security guidance.
 - MIT license for the integration code.
 
-Initial release candidate: public availability and Marketplace catalog
-inclusion require separate approval and validation. No changes to the
+Initial public version for acceptance testing via a custom Marketplace
+repository. Default catalog inclusion and final live validation are pending. No changes to the
 existing Locus-Home app, backend or firmware are required.

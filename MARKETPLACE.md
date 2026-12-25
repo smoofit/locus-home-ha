@@ -13,10 +13,10 @@ Locus-Home Home Assistant integration only.
 - [ ] Ensure the manifest version, changelog, website version and release tag
   agree. The integration domain must remain `locus_home`.
 - [ ] Run the offline suite and Hassfest against the release commit.
-- [ ] After approval to make the repository public, test installation as a
-  custom integration in Marketplace and run HACS validation without ignores.
-- [ ] After successful validation, create a full GitHub Release (not just a
-  tag).
+- [ ] Run HACS validation without ignores against the public repository.
+- [ ] After successful automated validation, create a full GitHub Release (not
+  just a tag), then test installation as a custom integration in Marketplace.
+- [ ] Complete live acceptance testing before catalog submission.
 - [ ] Submit a pull request to [hacs/default](https://github.com/hacs/default)
   adding `smoofit/locus-home-ha` to the `integration` list in alphabetical
   order. Complete the submission checklist and provide the passing validation
