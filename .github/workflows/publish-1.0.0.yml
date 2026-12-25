@@ -1,0 +1,57 @@
+name: Publish v1.0.0 once
+
+# Dedicated release branch, not part of the production release tree.
+on:
+  push:
+    branches:
+      - release/v1.0.0
+    paths:
+      - .github/workflows/publish-1.0.0.yml
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.repository == 'smoofit/locus-home-ha' && github.ref == 'refs/heads/release/v1.0.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: smoofit/locus-home-ha
+      RELEASE_SHA: f55fffd44b07fe6ff41f70b3b0acc8e850ee93ad
+    steps:
+      - name: Verify validation and publish the exact reviewed commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$RELEASE_SHA"
+          for run_id in 51760259043 51760259051; do
+            test "$(gh api "repos/$GH_REPO/actions/runs/$run_id" --jq .head_sha)" = "$RELEASE_SHA"
+            test "$(gh api "repos/$GH_REPO/actions/runs/$run_id" --jq .conclusion)" = success
+          done
+          if gh release view v1.0.0 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "Release already exists; no changes made."
+            exit 1
+          fi
+          if gh api "repos/$GH_REPO/git/ref/tags/v1.0.0" >/dev/null 2>&1; then
+            echo "Tag already exists; stopping without modifying it."
+            exit 1
+          fi
+          cat > "$RUNNER_TEMP/locus-home-release-notes.md" <<'NOTES'
+          Initial public Locus-Home integration for Home Assistant.
+
+          - Automatic discovery of supported devices.
+          - Independent relay on/off and dimmer brightness controls for SmartRelay (MPC), according to its existing configuration.
+          - Live reported state, reconnect and session renewal, and availability handling for offline devices.
+          - Use standard Home Assistant dashboards, scenes and automations.
+          - No changes to the Locus-Home app, firmware or backend are required.
+          - MIT-licensed integration; production accounts only.
+
+          This initial public version is intended for final acceptance testing through a custom Marketplace repository. Default Marketplace catalog listing is pending. See the [installation guide](https://github.com/smoofit/locus-home-ha#2-install-the-integration) and [full release notes](https://github.com/smoofit/locus-home-ha/blob/v1.0.0/CHANGELOG.md). Retain independent safety protections.
+          NOTES
+          gh release create v1.0.0 --repo "$GH_REPO" --target "$RELEASE_SHA" --title "Locus-Home 1.0.0" --notes-file "$RUNNER_TEMP/locus-home-release-notes.md" --latest
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v1.0.0" --jq .object.sha)" = "$RELEASE_SHA"
+          gh release view v1.0.0 --repo "$GH_REPO" --json tagName,isDraft,isPrerelease,url
