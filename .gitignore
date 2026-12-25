@@ -1,0 +1,29 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.idea/
+.vscode/
+
+# Home Assistant configuration, private credentials and local data
+.storage/
+secrets.yaml
+secrets.yml
+home-assistant_v2.db*
+*.sqlite*
+*.pem
+*.key
+*.p12
+*.pfx
+*firebase-adminsdk*.json
+*service-account*.json
+
+# Local installation candidates; never commit distribution archives.
+dist/

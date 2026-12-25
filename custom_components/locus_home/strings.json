@@ -1,0 +1,36 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to Locus-Home",
+        "description": "Enter your Locus-Home account email and password.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate Locus-Home",
+        "description": "Enter your Locus-Home account credentials.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Sign-in or API authentication was rejected.",
+      "cannot_connect": "Could not connect to the account service. Please try again.",
+      "access_denied": "Account access was denied. Check that your email is verified and your account has access.",
+      "no_mqtt_credentials": "No MQTT credentials are available for this account.",
+      "invalid_response": "Unexpected response from the account service.",
+      "environment_unavailable": "This environment is not available."
+    },
+    "abort": {
+      "already_configured": "This account is already configured.",
+      "wrong_account": "Sign in with the original account.",
+      "reauth_successful": "Account reauthenticated successfully.",
+      "environment_unavailable": "The configured environment is not available."
+    }
+  }
+}

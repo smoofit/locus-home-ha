@@ -1,0 +1,20 @@
+{
+  "domain": "locus_home",
+  "name": "Locus-Home",
+  "codeowners": [
+    "@trieb"
+  ],
+  "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
+  "dependencies": [],
+  "documentation": "https://github.com/smoofit/locus-home-ha",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/smoofit/locus-home-ha/issues",
+  "requirements": [
+    "aiomqtt==2.5.1"
+  ],
+  "version": "1.0.0"
+}

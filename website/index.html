@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Koppla ihop Locus-Home med Home Assistant. Styr dina enheter med egna automationer, solöverskott, temperatur och andra sensorer.">
+  <meta name="theme-color" content="#151c27">
+  <title>Locus-Home för Home Assistant</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17212e;
+      --muted: #526170;
+      --blue: #315a82;
+      --blue-dark: #234363;
+      --line: #dce3e9;
+      --cream: #f5f7f8;
+      --white: #fff;
+      --gold: #f3cb7c;
+      --dark: #151c27;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; color: var(--ink); background: var(--white); line-height: 1.6; }
+    img { display: block; max-width: 100%; }
+    a { color: var(--blue-dark); text-underline-offset: .2em; }
+    a:hover { color: var(--blue); }
+    a:focus-visible { outline: 3px solid #d59d32; outline-offset: 4px; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2, h3 { line-height: 1.12; letter-spacing: -.025em; }
+    h1 { font-size: clamp(2rem, 4.1vw, 3.4rem); font-weight: 720; }
+    h2 { font-size: clamp(1.95rem, 3.25vw, 3rem); font-weight: 700; }
+    h3 { font-size: 1.38rem; font-weight: 680; }
+    .wrap { max-width: 1184px; width: calc(100% - 64px); margin-inline: auto; }
+    .header { background: var(--dark); color: var(--white); }
+    .nav { min-height: 74px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 1.35rem; font-weight: 600; letter-spacing: -.04em; color: var(--white); white-space: nowrap; }
+    .nav-links { display: flex; align-items: center; flex-wrap: wrap; gap: 26px; }
+    .nav-links a { color: #d8e0e9; text-decoration: none; font-size: .91rem; font-weight: 550; }
+    .nav-links a:hover, .brand:hover { color: var(--gold); }
+    .nav-links .shop { color: var(--gold); }
+    .hero {
+      background: var(--dark);
+      color: var(--white);
+      padding: 66px 0 76px;
+      overflow: hidden;
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.04fr .96fr; gap: clamp(30px, 5vw, 76px); align-items: center; }
+    .hero h1 { margin-bottom: 22px; }
+    .hero h1 span { color: #b6d2ed; }
+    .hero p { color: #d1dce7; font-size: 1.12rem; max-width: 51ch; }
+    .hero .actions { margin-top: 30px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .button { display: inline-flex; align-items: center; justify-content: center; text-align: center; padding: 12px 19px; min-height: 48px; border: 1px solid transparent; border-radius: 7px; background: var(--blue-dark); color: var(--white); text-decoration: none; font-weight: 650; font-size: .96rem; }
+    .button:hover { background: var(--blue); color: var(--white); }
+    .button.gold { background: var(--gold); color: #221c12; }
+    .button.gold:hover { background: #ffe1a0; color: #221c12; }
+    .button.ghost { border-color: #687889; background: transparent; color: var(--white); }
+    .button.ghost:hover { background: #2a3645; color: var(--white); }
+    .hero-media { border: 1px solid #364455; border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 24px 60px #080d1580; }
+    .hero-media img { width: 100%; height: auto; }
+    .hero-media figcaption { padding: 13px 20px; font-size: .83rem; background: #202b39; color: #dbe5ed; border-top: 1px solid #364455; }
+    figure { margin: 0; }
+    .status-strip { background: #eaf0f6; border-bottom: 1px solid #dce4ec; }
+    .status-inner { display: flex; gap: 13px; align-items: baseline; padding-block: 15px; flex-wrap: wrap; }
+    .status-label { color: var(--blue-dark); font-weight: 720; }
+    .status-text { color: var(--muted); font-size: .91rem; }
+    section { padding-block: 76px; }
+    .section-intro { max-width: 700px; margin-bottom: 36px; }
+    .section-intro p { margin-top: 14px; color: var(--muted); font-size: 1.075rem; }
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .feature { border-top: 3px solid #a4bbd0; padding: 22px 4px 0 0; }
+    .feature h3 { font-size: 1.25rem; margin-bottom: 12px; }
+    .feature p, .case p, .step p { color: var(--muted); }
+    .examples { background: var(--cream); }
+    .cases { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .case { background: var(--white); border: 1px solid var(--line); border-radius: 14px; padding: 30px; display: flex; flex-direction: column; gap: 17px; }
+    .case-head { display: flex; gap: 14px; align-items: center; }
+    .case-symbol { width: 54px; height: 54px; font-size: 1.65rem; border: 1px solid #f1dfb7; border-radius: 12px; display: grid; place-items: center; background: #fff5dd; flex: none; }
+    .case-symbol.cool { background: #edf4fe; border-color: #d7e5f5; }
+    .logic { margin-top: auto; border-top: 1px solid var(--line); padding-top: 20px; }
+    .logic-title { color: var(--muted); font-size: .78rem; font-weight: 680; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 9px; }
+    .logic-flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: 7px; }
+    .logic-node { padding: 10px 8px; border: 1px solid #d4dfe8; background: #f2f6fa; border-radius: 8px; text-align: center; font-size: .78rem; font-weight: 600; display: flex; align-items: center; justify-content: center; overflow-wrap: anywhere; min-height: 58px; }
+    .logic-node:last-child { background: #e5eef7; border-color: #c4d6e8; color: #234363; }
+    .logic-arrow { color: #687b8f; align-self: center; }
+    .note { max-width: 90ch; color: var(--muted); font-size: .9rem; margin-top: 22px; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 23px; counter-reset: step; }
+    .step { border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+    .step h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 1.18rem; }
+    .step h3::before { counter-increment: step; content: counter(step); display: grid; place-items: center; flex: 0 0 32px; height: 32px; border-radius: 50%; background: #e5edf5; font-size: .9rem; color: var(--blue-dark); letter-spacing: 0; }
+    .get { background: #eaf0f6; }
+    .get-grid { display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 48px; }
+    .get p { color: var(--muted); margin-top: 15px; max-width: 55ch; }
+    .get .actions { margin-top: 22px; }
+    .app-links { padding: 28px; background: var(--white); border: 1px solid var(--line); border-radius: 14px; }
+    .app-links h3 { margin-bottom: 18px; font-size: 1.2rem; }
+    .store-link { display: flex; gap: 12px; align-items: center; justify-content: space-between; color: var(--ink); padding: 13px 14px; border: 1px solid var(--line); border-radius: 7px; margin-top: 10px; text-decoration: none; font-weight: 670; }
+    .store-link:hover { border-color: var(--blue); background: #f5f8fc; }
+    .store-link small { display: block; font-size: .76rem; font-weight: 500; color: var(--muted); }
+    footer { background: var(--dark); color: #c7d0da; padding-block: 26px; font-size: .86rem; }
+    .footer-wrap { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 14px; }
+    footer a { color: #d8e6f4; }
+    footer a:hover { color: var(--gold); }
+    @media (max-width: 900px) {
+      .wrap { width: calc(100% - 40px); }
+      .hero-grid { gap: 34px; grid-template-columns: 1fr; }
+      .hero-media { max-width: 640px; }
+      .hero { padding-block: 44px 56px; }
+      .features, .steps { grid-template-columns: 1fr; gap: 22px; }
+      .get-grid { grid-template-columns: 1fr; gap: 28px; }
+      section { padding-block: 56px; }
+      .nav-links { gap: 14px; }
+    }
+    @media (max-width: 670px) {
+      .wrap { width: calc(100% - 32px); }
+      .nav { align-items: flex-start; flex-direction: column; padding-block: 17px; gap: 12px; }
+      .nav-links { gap: 10px 17px; }
+      .nav-links a { font-size: .83rem; }
+      .hero { padding-block: 28px 42px; }
+      .hero p { font-size: 1rem; }
+      .cases { grid-template-columns: 1fr; }
+      .case { padding: 22px; }
+      .section-intro { margin-bottom: 26px; }
+      section { padding-block: 44px; }
+      .logic-node { font-size: .73rem; padding: 8px 5px; }
+      .logic-flow { gap: 4px; }
+      .app-links { padding: 22px; }
+      .status-inner { gap: 3px 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <nav class="wrap nav" aria-label="Huvudmeny">
+      <a class="brand" href="https://www.locus-home.se/">Locus-Home</a>
+      <div class="nav-links">
+        <a href="#funktion">Så fungerar det</a>
+        <a href="#exempel">Automationer</a>
+        <a href="#kom-igang">Kom igång</a>
+        <a class="shop" href="https://www.locus-home.se/">Webshop ↗</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <h1>Locus-Home<br><span>+ Home Assistant</span></h1>
+          <p>Gör ditt smarta hem ännu smartare. Koppla ihop dina Locus-Home-enheter med
+            andra produkter, sensorer och tjänster i Home Assistant – och skapa
+            automationer som passar just ditt hem.</p>
+          <div class="actions">
+            <a class="button gold" href="#exempel">Se vad du kan göra</a>
+            <a class="button ghost" href="https://www.locus-home.se/">Upptäck Locus-Home</a>
+          </div>
+        </div>
+        <figure class="hero-media">
+          <!-- BEGIN BRAND IMAGE (managed by website/sync.py) -->
+          <img src="data:image/webp;base64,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" width="1024" height="500" alt="Locus-Home och appens gränssnitt för uppkopplade enheter">
+          <!-- END BRAND IMAGE -->
+          <figcaption>Dina enheter. Både i Locus-Home och Home Assistant.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="status-strip">
+      <div class="wrap status-inner">
+        <span class="status-label">Förbereds för lansering</span>
+        <span class="status-text">Version 1.0.0 sluttestas. Ännu inte tillgänglig för allmän installation.</span>
+      </div>
+    </div>
+
+    <section id="funktion" class="wrap">
+      <div class="section-intro">
+        <h2>Fler möjligheter med dina befintliga enheter</h2>
+        <p>Home Assistant fungerar som länken mellan ditt smarta hem och Locus-Home.
+          Du fortsätter använda Locus-Home-appen precis som vanligt och kan samtidigt
+          styra kompatibla enheter från Home Assistant.</p>
+      </div>
+      <div class="features">
+        <article class="feature">
+          <h3>Styr och följ status</h3>
+          <p>Slå på och av kompatibla Locus-Home-enheter, justera ljusstyrkan för dimmers
+            och följ deras rapporterade tillstånd från Home Assistants dashboard.</p>
+        </article>
+        <article class="feature">
+          <h3>Helt egna automationer</h3>
+          <p>Använd sensordata, enhetsstatus, tid, närvaro eller andra tillgängliga
+            signaler i Home Assistant för att styra dina Locus-Home-enheter.</p>
+        </article>
+        <article class="feature">
+          <h3>Enheter från olika märken</h3>
+          <p>Kombinera Locus-Home med exempelvis en solcellsanläggning, elmätare och
+            fristående temperatursensorer, oavsett tillverkare.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="exempel" class="examples">
+      <div class="wrap">
+        <div class="section-intro">
+          <h2>Låt huset reagera på verkligheten</h2>
+          <p>Skapa regler som använder data från andra delar av ditt hem. Här är två
+            exempel på vad du kan göra med vanliga Home Assistant-automationer.</p>
+        </div>
+        <div class="cases">
+          <article class="case">
+            <div class="case-head">
+              <span class="case-symbol" aria-hidden="true">☀</span>
+              <h3>Värm vattnet med solöverskott</h3>
+            </div>
+            <p>När din elmätare visar att tillräckligt med egenproducerad el exporteras
+              till elnätet, kan Home Assistant slå på din Locus-Home-styrda
+              varmvattenberedare. Utnyttja mer av den el du själv producerar istället
+              för att sälja överskottet – och slå av när dina villkor inte längre är uppfyllda.</p>
+            <div class="logic">
+              <div class="logic-title">Exempel på styrning</div>
+              <div class="logic-flow" aria-label="Elmätares mätvärde används i Home Assistant för att styra Locus-Home SmartRelay">
+                <div class="logic-node">Elmätare<br>Solöverskott</div>
+                <span class="logic-arrow" aria-hidden="true">→</span>
+                <div class="logic-node">Home Assistant<br>Automation</div>
+                <span class="logic-arrow" aria-hidden="true">→</span>
+                <div class="logic-node">SmartRelay<br>Varmvatten</div>
+              </div>
+            </div>
+          </article>
+          <article class="case">
+            <div class="case-head">
+              <span class="case-symbol cool" aria-hidden="true">🌡</span>
+              <h3>Extra värme när temperaturen sjunker</h3>
+            </div>
+            <p>Använd en separat temperatursensor som redan är ansluten till Home Assistant.
+              När temperaturen går under en vald gräns kan en automation begära extra
+              värme genom att slå på en Locus-Home-styrd varmvattenberedare eller annan
+              lämplig värmelast.</p>
+            <div class="logic">
+              <div class="logic-title">Exempel på styrning</div>
+              <div class="logic-flow" aria-label="Temperatursensorns mätvärde används i Home Assistant för att styra Locus-Home SmartRelay">
+                <div class="logic-node">Extern<br>temperatursensor</div>
+                <span class="logic-arrow" aria-hidden="true">→</span>
+                <div class="logic-node">Home Assistant<br>Automation</div>
+                <span class="logic-arrow" aria-hidden="true">→</span>
+                <div class="logic-node">SmartRelay<br>Extra värme</div>
+              </div>
+            </div>
+          </article>
+        </div>
+        <p class="note">Exemplen är kompletterande styrning. Välj lämpliga gränsvärden och fördröjningar för din utrustning.
+          Behåll alltid beredarens eller värmesystemets oberoende termostat och säkerhetsskydd.
+          En molnbaserad automation ersätter inte dessa skydd.</p>
+      </div>
+    </section>
+
+    <section id="kom-igang" class="wrap">
+      <div class="section-intro">
+        <h2>Så kommer du igång</h2>
+        <p>Integrationen använder ditt befintliga Locus-Home-konto. Ingen omkonfigurering av
+          dina redan anslutna enheter behövs. När integrationen blir tillgänglig ser
+          installationen ut så här.</p>
+      </div>
+      <div class="steps">
+        <article class="step">
+          <h3>Locus-Home och Home Assistant</h3>
+          <p>Ha en fungerande Home Assistant-installation och en kompatibel enhet
+            konfigurerad i din Locus-Home-app.</p>
+        </article>
+        <article class="step">
+          <h3>Lägg till integrationen</h3>
+          <p>Installera integrationen och lägg till Locus-Home under enheter och tjänster.
+            Anslut med ditt vanliga Locus-Home-konto.</p>
+        </article>
+        <article class="step">
+          <h3>Skapa egna regler</h3>
+          <p>Dina kompatibla reläer och dimmers visas som vanliga enheter i Home Assistant.
+            Använd dem i dashboards, scener och automationer tillsammans med dina sensorer.</p>
+        </article>
+      </div>
+      <p class="note">Version 1.0.0 stöder på/av-styrning och dimmerstyrning av kompatibla SmartRelay-enheter (MPC), beroende på produktens konfiguration.
+        Integrationen är molnbaserad och kräver internetanslutning. Allmän nedladdning och
+        installationsinformation är ännu inte tillgängliga.</p>
+    </section>
+
+    <section class="get">
+      <div class="wrap get-grid">
+        <div>
+          <h2>Upptäck Locus-Home</h2>
+          <p>Smarta produkter för styrning av ditt hem. Utforska våra produkter
+            och ladda ner Locus-Home-appen för Android eller iOS.</p>
+          <div class="actions">
+            <a class="button" href="https://www.locus-home.se/">Till webshopen ↗</a>
+          </div>
+        </div>
+        <div class="app-links">
+          <h3>Ladda ner Locus-Home</h3>
+          <a class="store-link" href="https://play.google.com/store/apps/details?id=com.smoofit.io.locushome">
+            <span><small>Android</small>Google Play</span><span aria-hidden="true">↗</span>
+          </a>
+          <a class="store-link" href="https://apps.apple.com/se/app/locus-home/id6450832586">
+            <span><small>iPhone och iPad</small>App Store</span><span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-wrap">
+      <span><a href="https://www.locus-home.se/">Locus-Home</a> · Smoofit</span>
+      <span>Home Assistant-integration · <span id="integration-version">v1.0.0</span></span>
+    </div>
+  </footer>
+</body>
+</html>
