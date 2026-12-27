@@ -17,8 +17,9 @@ files, scripts, fonts or external image requests are needed. The page does
 not include analytics, account entry or connection to the integration.
 
 The repository does not publish to the website automatically. Review the
-copy, release status and links before deploying. The page describes public early access and links to the repository installation
-instructions. Catalog listing is pending. Update the status strip and installation
+copy, release status and links before deploying. The page explains Marketplace installation through Add from link, includes a
+direct Marketplace link, and links to the repository's migration instructions.
+Catalog listing is pending. Update the status strip and installation
 wording when the distribution status changes.
 
 ## Keep the page current

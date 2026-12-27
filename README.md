@@ -42,9 +42,9 @@ See [CHANGELOG.md](CHANGELOG.md) for version history and release notes.
 - A verified Locus-Home account and at least one supported device already
   configured and visible in the Locus-Home app.
 - Internet access from Home Assistant to the Locus-Home service.
-- For Marketplace installation, administrator access to Home Assistant and a
-  connected GitHub account. For manual installation instead, access to the
-  Home Assistant configuration directory.
+- For Marketplace installation, Home Assistant 2026.11 or later,
+  administrator access and a connected GitHub account for custom repositories.
+  Older installations can use HACS or the manual installation guide.
 
 Supported functionality: on/off relay control and independent dimmer control
 for MPC/SmartRelay. The device's existing Locus-Home configuration selects
@@ -63,50 +63,65 @@ control; retain independent safety and temperature protection.
 
 ## 2. Install the integration
 
-### Marketplace / HACS (recommended)
+### Home Assistant Marketplace (recommended)
 
-The repository is public but not yet listed in the default Marketplace catalog.
-Add it as a custom integration repository using the following link:
+Marketplace is built into Home Assistant 2026.11 and later. Locus-Home can
+already be installed as a custom repository, even though it is not yet listed
+in the default catalog.
 
-[![Open Locus-Home in Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=smoofit&repository=locus-home-ha&category=integration)
-
-1. Open the link in your own Home Assistant instance (Marketplace, or HACS
-   on earlier versions). Connect your GitHub account if asked.
-2. Add `https://github.com/smoofit/locus-home-ha` as a custom repository of
-   category **Integration** if prompted.
-3. Open **Locus-Home**, select version 1.0.0 when released, and install it.
-4. Restart Home Assistant, then connect your account as described below.
-
-If you previously installed Locus-Home manually, back up your installation.
-Keep your existing production account entry and entity identities; use the
-Marketplace installation to manage the same `locus_home` integration.
-
-### Manual installation
-
-For installation without Marketplace/HACS:
-
-1. Back up your Home Assistant configuration.
-2. Open [Releases](https://github.com/smoofit/locus-home-ha/releases), select
-   the desired release and download its source code ZIP. For acceptance testing
-   before a release is published, download `main` via **Code → Download ZIP**.
-3. Extract the archive and locate `custom_components/locus_home`.
-4. Copy the complete `locus_home` folder, including its `brand` subfolder,
-   into the `custom_components` directory in Home Assistant's configuration
-   directory. Create `custom_components` if it does not exist. The result
-   should look like this:
+1. In Home Assistant, go to **Settings → Marketplace** and choose
+   **Add from link**.
+2. Enter this repository URL:
 
    ```text
-   /config/
-     custom_components/
-       locus_home/
-         manifest.json
-         __init__.py
-         brand/
-         ...
+   https://github.com/smoofit/locus-home-ha
    ```
 
-5. In Home Assistant, go to **Settings → System** and restart Home Assistant.
-   Do not install Python dependencies manually; Home Assistant manages them.
+3. Connect your GitHub account if asked, select **Integration** if prompted,
+   and add the repository.
+4. Open **Locus-Home**, select the latest published release, and choose
+   **Install**.
+5. Restart Home Assistant if requested (always restart when replacing an
+   already loaded integration), then connect your Locus-Home account as
+   described below if it is not already configured.
+
+Alternatively, open the repository directly in your own Home Assistant:
+
+[![Open Locus-Home in Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=smoofit&repository=locus-home-ha&category=integration)
+
+Keep your GitHub connection active to receive updates for this custom
+repository. Once Locus-Home is included in the catalog, installations added
+this way can continue to receive updates without reinstalling.
+
+### Already installed manually?
+
+You should not have to uninstall or set up your Locus-Home account again.
+Marketplace installs the same integration domain (`locus_home`) into the same
+`custom_components/locus_home` directory.
+
+1. Back up your Home Assistant configuration, including the existing
+   integration files and configuration entries.
+2. Follow the Marketplace installation steps above and install the
+   current published release.
+3. Restart Home Assistant and verify that the existing production account,
+   entities, dashboards and automations still work.
+4. Verify that Locus-Home is shown as installed in Marketplace.
+
+**Do not delete the existing Locus-Home entry under Devices & services.**
+A compatible existing production account and its entity identities should
+be retained. If installation reports a conflict (for example another
+repository already manages the same domain), stop and contact support rather
+than deleting the integration or its configuration.
+
+### Older Home Assistant versions (HACS)
+
+If you use HACS instead of Marketplace, add the same GitHub URL as a custom
+repository of type **Integration**, install Locus-Home and restart Home Assistant.
+
+### Advanced: manual installation
+
+For installations without Marketplace/HACS, see the
+[manual installation guide](docs/manual-installation.md).
 
 ## 3. Connect your Locus-Home account
 
