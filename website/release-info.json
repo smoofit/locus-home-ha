@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "catalog_listed": false,
   "products": [
     {
@@ -16,8 +16,9 @@
     }
   ],
   "highlights_sv": [
-    "Automatisk upptäckt av enheter som stöds.",
-    "Separat styrning av relä och dimmer enligt produktens befintliga konfiguration.",
-    "Använd enheterna i Home Assistants dashboard, scener och automationer."
+    "Uppdaterad installationsguide för Home Assistant Marketplace via Add from link.",
+    "Tydligare instruktioner för övergång från manuell installation utan att ta bort befintligt konto.",
+    "Aktuell produkt- och releaseinformation visas automatiskt på locus-home.se.",
+    "Inga ändringar i enhetsstyrning eller produktstöd."
   ]
 }

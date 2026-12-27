@@ -1,5 +1,14 @@
 # Release notes
 
+## 1.0.1 — Installation guidance and website release information
+
+- Updated recommended installation instructions for Home Assistant Marketplace via Add from link.
+- Added migration guidance for existing manual installations, preserving the existing Locus-Home account and entities.
+- Added Swedish product and release information for the Locus-Home WordPress website, synchronized with published stable releases.
+- No changes to device support, device control, authentication or MQTT communication.
+
+Marketplace default catalog inclusion is still pending.
+
 ## 1.0.0 — Initial public release
 
 - Automatic discovery of supported Locus-Home relay and dimmer devices.

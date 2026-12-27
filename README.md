@@ -28,7 +28,7 @@ no device reconfiguration, separate MQTT setup, or change to the Locus-Home
 app, backend or firmware required. It does not offer a local/offline control
 mode. A working internet connection and Locus-Home account are required.
 
-**Release status:** Version 1.0.0, early access for final acceptance testing.
+**Release status:** Version 1.0.1, early access for final acceptance testing.
 Relay functionality has been verified in a real Home Assistant installation.
 The repository is public; Marketplace catalog inclusion and final live
 validation are pending.
