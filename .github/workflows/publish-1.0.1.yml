@@ -1,0 +1,56 @@
+name: Publish v1.0.1 once
+
+# Dedicated release branch, not part of the production release tree.
+on:
+  push:
+    branches:
+      - release/v1.0.1
+    paths:
+      - .github/workflows/publish-1.0.1.yml
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.repository == 'smoofit/locus-home-ha' && github.ref == 'refs/heads/release/v1.0.1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: smoofit/locus-home-ha
+      RELEASE_SHA: 901b6b6dff29206cb881ca3b425e5129c2386846
+    steps:
+      - name: Verify validation and publish the exact reviewed commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$RELEASE_SHA"
+          for run_id in 52088859346 52088859340; do
+            test "$(gh api "repos/$GH_REPO/actions/runs/$run_id" --jq .head_sha)" = "$RELEASE_SHA"
+            test "$(gh api "repos/$GH_REPO/actions/runs/$run_id" --jq .conclusion)" = success
+          done
+          if gh release view v1.0.1 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "Release already exists; no changes made."
+            exit 1
+          fi
+          if gh api "repos/$GH_REPO/git/ref/tags/v1.0.1" >/dev/null 2>&1; then
+            echo "Tag already exists; stopping without modifying it."
+            exit 1
+          fi
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v1.0.0
+          cat > "$RUNNER_TEMP/locus-home-release-notes.md" <<'NOTES'
+          Documentation and website release.
+
+          - Updated [Marketplace installation guide](https://github.com/smoofit/locus-home-ha#2-install-the-integration), using Add from link.
+          - Guidance for migrating existing manual installations without removing the existing account.
+          - Published Swedish product and release metadata for the locus-home.se WordPress page.
+          - No changes to supported devices, device control, authentication or MQTT communication.
+
+          The integration is installable from the custom repository. Default Marketplace catalog listing is still pending.
+          NOTES
+          gh release create v1.0.1 --repo "$GH_REPO" --target "$RELEASE_SHA" --title "Locus-Home 1.0.1" --notes-file "$RUNNER_TEMP/locus-home-release-notes.md" --latest
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v1.0.1" --jq .object.sha)" = "$RELEASE_SHA"
+          gh release view v1.0.1 --repo "$GH_REPO" --json tagName,isDraft,isPrerelease,url
