@@ -33,3 +33,7 @@ jobs:
         run: python -m pip install 'aiohttp>=3.9,<4' 'aiomqtt==2.5.1' 'paho-mqtt==2.1.0'
       - name: Run offline client tests
         run: python -m unittest discover -s tests -v
+      - name: Validate WordPress plugin
+        run: |
+          php -l website/wordpress/locus-home-ha-website/locus-home-ha-website.php
+          php website/wordpress/tests/test_plugin.php
