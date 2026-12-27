@@ -7,7 +7,18 @@ links to the webshop and official mobile apps. It uses the approved banner
 from `assets/locus-home-banner.webp` and contains no internal protocol
 information, configuration values or credentials.
 
-## Preview and deployment
+## WordPress deployment (recommended for locus-home.se)
+
+Use the [WordPress plugin and installation guide](wordpress/README.md) to
+embed the complete Swedish information page and smaller compatibility panels
+on the existing website and product pages. WordPress reads only public,
+stable GitHub release metadata (`website/release-info.json` at the release
+tag). The initial v1.0.0 has a bundled fallback. Update the version, supported
+products and Swedish customer-facing highlights in that JSON file for every
+new stable HA release. Publish the release only after those changes are
+reviewed. No WordPress credentials or Locus-Home backend access are needed.
+
+## Preview and standalone deployment
 
 Open `website/index.html` in a browser to preview it. To deploy, copy
 `index.html` to an appropriate location on locus-home.se, for example
