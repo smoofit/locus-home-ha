@@ -17,6 +17,7 @@ from .api import AccessDenied, LocusHomeApi, MqttCredentials
 from .auth import ClientFailure, InvalidAuth, InvalidResponse
 from .protocol import node_command, update_topic
 from .device_store import DeviceStore
+from .device_mapping import Value
 
 _LOGGER = logging.getLogger(__name__)
 # Never allow a transport library to log credentials or messages.
@@ -28,6 +29,10 @@ type TaskFactory = Callable[[Coroutine[Any, Any, None]], asyncio.Task[None]]
 # Infrequent reconciliation bounds stale state/access and exercises token renewal.
 _RECONCILE_INTERVAL = 15 * 60
 _STABLE_SESSION_SECONDS = 60
+_KEEPALIVE = 15
+_MQTT_TIMEOUT = 10
+_REPORT_TIMEOUT = 8
+_MIN_REFRESH_INTERVAL = 30
 
 
 class MqttConnectionError(ClientFailure):
@@ -61,6 +66,9 @@ class MqttConnection:
         self._active_client: aiomqtt.Client | None = None
         self._active_username: str | None = None
         self._publish_lock = asyncio.Lock()
+        self._reconnect_requested = asyncio.Event()
+        self._refresh_requested = asyncio.Event()
+        self._pending_reports: dict[tuple[int, str], asyncio.Event] = {}
 
         if (
             tls_context.verify_mode != ssl.CERT_REQUIRED or not tls_context.check_hostname
@@ -102,8 +110,8 @@ class MqttConnection:
             websocket_path=self._profile.mqtt_websocket_path,
             tls_context=self._tls_context,
             tls_insecure=False,
-            keepalive=30,
-            timeout=10,
+            keepalive=_KEEPALIVE,
+            timeout=_MQTT_TIMEOUT,
             max_queued_incoming_messages=1000,
             logger=_TRANSPORT_LOGGER,
         )
@@ -140,32 +148,113 @@ class MqttConnection:
         if self._devices is not None:
             self._devices.set_connected(False)
 
+    def _invalidate_session(self, client: aiomqtt.Client) -> None:
+        """A failed publish can reveal a broken connection before the reader does."""
+        if client is self._active_client:
+            self._reconnect_requested.set()
+            self._clear_session()
+
     async def async_set_attribute(
         self, node_id: int, field: str, value: object, *, nodetype: int | None = None
     ) -> None:
-        """Send one explicit command without retrying or updating local state."""
+        """Publish once, then observe reported state without assuming actuation."""
         # A queued action must not survive a reconnect or be applied to a new session.
         requested_client = self._active_client
-        async with self._publish_lock:
-            client = self._active_client
-            username = self._active_username
-            root = self._profile.mqtt_root_topic
+        if type(node_id) is not int or not isinstance(field, str):
+            raise MqttConnectionError("Device command unavailable or invalid")
+        key = (node_id, field)
+        pending: asyncio.Event | None = None
+        try:
+            async with self._publish_lock:
+                client = self._active_client
+                username = self._active_username
+                root = self._profile.mqtt_root_topic
+                if (
+                    self._stop.is_set() or not self._connected or client is None
+                    or client is not requested_client or username is None or root is None
+                    or self._devices is None
+                ):
+                    raise MqttConnectionError("Device unavailable")
+                try:
+                    encoded = self._devices.encode_command(node_id, field, value, nodetype=nodetype)
+                    topic, payload = node_command(root, username, node_id, field, encoded)
+                except ValueError:
+                    raise MqttConnectionError("Device command unavailable or invalid") from None
+                node = self._devices.node(node_id)
+                assert node is not None and node.profile is not None
+                expected = node.profile.attributes[field](encoded)
+                # A newer explicit command to the same control supersedes a pending
+                # observation. Independent relay/dimmer controls do not interfere.
+                previous = self._pending_reports.get(key)
+                pending = asyncio.Event()
+                self._pending_reports[key] = pending
+                if previous is not None:
+                    previous.set()
+                try:
+                    await client.publish(topic, payload, qos=1, retain=False)
+                except (aiomqtt.MqttError, OSError, TimeoutError):
+                    self._invalidate_session(client)
+                    _LOGGER.warning("Locus-Home MQTT command acknowledgment unavailable")
+                    raise MqttConnectionError("Device command could not be confirmed by broker") from None
+                except ValueError:
+                    raise MqttConnectionError("Device command could not be sent") from None
+
+            # Do not keep the publish lock while waiting for device reports. An
+            # acknowledgement from the broker is not a device acknowledgement.
+            await self._wait_for_report(client, key, node.nodetype, expected, pending)
+        finally:
+            if pending is not None and self._pending_reports.get(key) is pending:
+                del self._pending_reports[key]
+
+    async def _wait_for_report(
+        self, client: aiomqtt.Client, key: tuple[int, str], nodetype: int,
+        expected: Value, pending: asyncio.Event,
+    ) -> None:
+        """Wait briefly for matching service-reported state, not a causal ACK."""
+        assert self._devices is not None
+        node_id, field = key
+
+        def current_value() -> Value:
+            node = self._devices.node(node_id)
             if (
-                self._stop.is_set() or not self._connected or client is None
-                or client is not requested_client or username is None or root is None
-                or self._devices is None
-                or type(node_id) is not int
+                not self._connected or client is not self._active_client
+                or not self._devices.available(node_id) or node is None
+                or node.nodetype != nodetype or node.profile is None
+                or field not in node.profile.commands
             ):
-                raise MqttConnectionError("Device unavailable")
-            try:
-                encoded = self._devices.encode_command(node_id, field, value, nodetype=nodetype)
-                topic, payload = node_command(root, username, node_id, field, encoded)
-            except ValueError:
-                raise MqttConnectionError("Device command unavailable or invalid") from None
-            try:
-                await client.publish(topic, payload, qos=1, retain=False)
-            except (aiomqtt.MqttError, OSError, TimeoutError, ValueError):
-                raise MqttConnectionError("Device command could not be confirmed by broker") from None
+                return None
+            return node.value(field)
+
+        def changed() -> None:
+            current = current_value()
+            if current is None or current == expected:
+                pending.set()
+
+        unsubscribe = self._devices.listen(node_id, changed)
+        try:
+            deadline = asyncio.get_running_loop().time() + _REPORT_TIMEOUT
+            while True:
+                pending.clear()
+                current = current_value()
+                if current is None:
+                    raise MqttConnectionError("Device became unavailable; command outcome unknown")
+                if self._pending_reports.get(key) is not pending or current == expected:
+                    return
+                remaining = deadline - asyncio.get_running_loop().time()
+                if remaining <= 0:
+                    break
+                try:
+                    await asyncio.wait_for(pending.wait(), timeout=remaining)
+                except TimeoutError:
+                    # Re-evaluate the reported value and session at the deadline.
+                    continue
+            # The broker may still be healthy. Reconcile state, not reconnect or
+            # resend the command. No report is not proof of a failed actuation.
+            self._refresh_requested.set()
+            _LOGGER.warning("Locus-Home requested device state not reported; refreshing state")
+            raise MqttConnectionError("Requested device state was not reported; check device state")
+        finally:
+            unsubscribe()
 
     async def _prepare_subscription(
         self, client: aiomqtt.Client, username: str
@@ -205,7 +294,11 @@ class MqttConnection:
             async for message in client.messages:
                 self._receive_message(message, topic)
 
-        tasks = [asyncio.create_task(watch()), asyncio.create_task(self._stop.wait())]
+        tasks = [
+            asyncio.create_task(watch()),
+            asyncio.create_task(self._stop.wait()),
+            asyncio.create_task(self._reconnect_requested.wait()),
+        ]
         if self._devices is not None:
             tasks.append(asyncio.create_task(self._reconcile()))
         try:
@@ -222,12 +315,22 @@ class MqttConnection:
             await asyncio.gather(*tasks, return_exceptions=True)
 
     async def _reconcile(self) -> None:
-        """Periodically verify account access and reconcile missed push updates."""
+        """Verify account access; coalesce and rate-limit expedited refreshes."""
         assert self._devices is not None
+        last_refresh: float | None = None
         while not self._stop.is_set():
-            await asyncio.sleep(_RECONCILE_INTERVAL)
+            try:
+                await asyncio.wait_for(self._refresh_requested.wait(), timeout=_RECONCILE_INTERVAL)
+                if last_refresh is not None:
+                    remaining = _MIN_REFRESH_INTERVAL - (time.monotonic() - last_refresh)
+                    if remaining > 0:
+                        await asyncio.sleep(min(remaining, _RECONCILE_INTERVAL))
+            except TimeoutError:
+                pass
             if self._stop.is_set():
                 return
+            self._refresh_requested.clear()
+            last_refresh = time.monotonic()
             self._devices.begin_refresh()
             try:
                 self._devices.set_snapshot(await self._api.get_nodes())
@@ -261,6 +364,8 @@ class MqttConnection:
                             topic = await self._prepare_subscription(client, username)
                             if self._stop.is_set():
                                 return
+                            self._reconnect_requested = asyncio.Event()
+                            self._refresh_requested = asyncio.Event()
                             self._connected = True
                             self._active_client = client
                             self._active_username = username
