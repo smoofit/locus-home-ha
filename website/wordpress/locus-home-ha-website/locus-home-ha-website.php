@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Locus-Home – Home Assistant
  * Description: Visar svensk produkt-, installations- och releaseinformation för Locus-Home i WordPress.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: Smoofit AB
@@ -20,7 +20,7 @@ final class Locus_Home_HA_Website {
     const INSTALL = 'https://my.home-assistant.io/redirect/marketplace_repository/?owner=smoofit&repository=locus-home-ha&category=integration';
     const OPTION = 'locus_home_ha_release_snapshot_v1';
     const CRON = 'locus_home_ha_refresh_release_v1';
-    const VERSION = '1.0.0';
+    const VERSION = '1.0.1';
 
     public static function boot() {
         add_action(self::CRON, array(__CLASS__, 'refresh'));
@@ -103,13 +103,34 @@ final class Locus_Home_HA_Website {
                 'id', 'name', 'path', 'description_sv', 'features_sv'
             )));
         }
-        return array(
+        $snapshot = array(
             'schema_version' => 1,
             'version' => $data['version'],
             'catalog_listed' => $data['catalog_listed'],
             'products' => $products,
             'highlights_sv' => $data['highlights_sv'],
         );
+        // Optional additive field: older releases and cached snapshots remain valid.
+        if (array_key_exists('faq_sv', $data)) {
+            $faq = $data['faq_sv'];
+            if (!is_array($faq) || count($faq) < 1 || count($faq) > 20
+                || array_values($faq) !== $faq) {
+                return null;
+            }
+            $snapshot['faq_sv'] = array();
+            $questions = array();
+            foreach ($faq as $item) {
+                if (!is_array($item)
+                    || !self::plain_text($item['question'] ?? null, 250)
+                    || !self::plain_text($item['answer'] ?? null, 1500)
+                    || isset($questions[$item['question']])) {
+                    return null;
+                }
+                $questions[$item['question']] = true;
+                $snapshot['faq_sv'][] = array('question' => $item['question'], 'answer' => $item['answer']);
+            }
+        }
+        return $snapshot;
     }
 
     private static function baseline() {
@@ -257,6 +278,26 @@ final class Locus_Home_HA_Website {
             . '</section>';
     }
 
+    private static function faq($data) {
+        // Safe, version-neutral fallback for releases without FAQ metadata.
+        $items = $data['faq_sv'] ?? array(
+            array('question' => 'Kan jag fortsätta använda Locus-Home-appen?',
+                'answer' => 'Ja. Du använder samma konto och befintligt konfigurerade produkter. Home Assistant kompletterar appen.'),
+            array('question' => 'Hur lägger jag till en ny Locus-Home-enhet i Home Assistant?',
+                'answer' => 'Konfigurera enheten i Locus-Home-appen med samma konto som i Home Assistant. Om enheten inte visas, välj Inställningar → Enheter och tjänster → Locus-Home → trepunktsmenyn → Ladda om (Reload). Du behöver inte installera om integrationen eller lägga till kontot igen.'),
+            array('question' => 'Behöver jag välja relä- eller dimmertyp på nytt?',
+                'answer' => 'Nej. Home Assistant visar de funktioner som stöds utifrån din MPC-01:s befintliga konfiguration. Produktkonfigurationen görs i Locus-Home.'),
+            array('question' => 'Behöver jag en molnanslutning?',
+                'answer' => 'Ja, både ett Locus-Home-konto och internetanslutning krävs.'),
+        );
+        $html = '<section><h2>Vanliga frågor</h2>';
+        foreach ($items as $item) {
+            $html .= '<h3>' . esc_html($item['question']) . '</h3><p>'
+                . esc_html($item['answer']) . '</p>';
+        }
+        return $html . '</section>';
+    }
+
     public static function info() {
         $data = self::snapshot();
         $image = plugins_url('banner.webp', __FILE__);
@@ -286,11 +327,8 @@ final class Locus_Home_HA_Website {
             . '</div><p><small>Exemplen är kompletterande automationer. Behåll oberoende termostat och säkerhetsskydd. Använd endast utrustning och laster som är lämpliga för fjärrstyrning.</small></p></section>'
             . '<div id="lhha-get-started">' . self::install() . '</div>'
             . self::changelog()
-            . '<section><h2>Vanliga frågor</h2>'
-            . '<h3>Kan jag fortsätta använda Locus-Home-appen?</h3><p>Ja. Du använder samma konto och befintligt konfigurerade produkter. Home Assistant kompletterar appen.</p>'
-            . '<h3>Behöver jag välja relä- eller dimmertyp på nytt?</h3><p>Nej. Home Assistant visar de funktioner som stöds utifrån din MPC-01:s befintliga konfiguration. Produktkonfigurationen görs i Locus-Home.</p>'
-            . '<h3>Behöver jag en molnanslutning?</h3><p>Ja, både ett Locus-Home-konto och internetanslutning krävs.</p>'
-            . '</section><section><h2>Upptäck Locus-Home</h2><p>'
+            . self::faq($data)
+            . '<section><h2>Upptäck Locus-Home</h2><p>'
             . self::link(home_url('/produkt/mpc-01/'), 'Handla MPC-01', 'lhha-button')
             . ' ' . self::link('https://play.google.com/store/apps/details?id=com.smoofit.io.locushome', 'Android-appen')
             . ' · ' . self::link('https://apps.apple.com/se/app/locus-home/id6450832586', 'iPhone-appen')

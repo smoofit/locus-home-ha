@@ -21,5 +21,23 @@
     "Tydligare återkoppling om enhetsstatus inte rapporteras efter ett kommando.",
     "Automatisk uppdatering av enhetsstatus vid utebliven återkoppling.",
     "Befintliga entitets-ID:n och automationer behålls."
+  ],
+  "faq_sv": [
+    {
+      "question": "Kan jag fortsätta använda Locus-Home-appen?",
+      "answer": "Ja. Du använder samma konto och befintligt konfigurerade produkter. Home Assistant kompletterar appen."
+    },
+    {
+      "question": "Hur lägger jag till en ny Locus-Home-enhet i Home Assistant?",
+      "answer": "Konfigurera enheten i Locus-Home-appen med samma konto som i Home Assistant. Från version 1.0.3 upptäcks kompatibla enheter automatiskt vid nästa lyckade synkronisering, normalt inom 15 minuter när integrationen är ansluten. Vill du få in enheten direkt, eller använder du en äldre version, välj Inställningar → Enheter och tjänster → Locus-Home → trepunktsmenyn → Ladda om (Reload). Du behöver inte installera om integrationen eller lägga till kontot igen."
+    },
+    {
+      "question": "Behöver jag välja relä- eller dimmertyp på nytt?",
+      "answer": "Nej. Home Assistant visar de funktioner som stöds utifrån din MPC-01:s befintliga konfiguration. Produktkonfigurationen görs i Locus-Home. Från version 1.0.3 visas nytillkomna relä- och dimmerfunktioner automatiskt. Funktioner som inte längre stöds blir otillgängliga i Home Assistant, och befintliga entitets-ID:n behålls."
+    },
+    {
+      "question": "Behöver jag en molnanslutning?",
+      "answer": "Ja, både ett Locus-Home-konto och internetanslutning krävs."
+    }
   ]
 }

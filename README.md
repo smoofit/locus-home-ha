@@ -151,13 +151,9 @@ For installations without Marketplace/HACS, see the
   a threshold), then choose the Locus-Home switch as the action target and
   select **Turn on** or **Turn off**. Standard `switch.turn_on` and
   `switch.turn_off` actions are supported.
-- **Discover newly added devices:** Add and configure them in the Locus-Home app.
-  Supported devices and newly enabled relay/dimmer entities appear automatically
-  after the next successful account refresh (normally within 15 minutes while
-  connected). To discover them sooner, reload the Locus-Home integration entry
-  in Home Assistant. Existing entity IDs are retained; unsupported or removed
-  controls become unavailable rather than being automatically deleted.
-  Reload the entry to refresh device names or if a device changes product type.
+- **Discover newly added devices:** From version 1.0.3, supported devices
+  and newly enabled relay/dimmer entities appear automatically. See
+  [how to add a new device](#how-do-i-add-a-new-locus-home-device-after-setup).
 
 ### Automation examples
 
@@ -224,11 +220,36 @@ Uninstalling does not delete your Locus-Home account or physical devices.
 
 ## 6. Troubleshooting
 
+### Frequently asked questions
+
+#### How do I add a new Locus-Home device after setup?
+
+1. Add and configure the device in the Locus-Home app, using the same account
+   as your Home Assistant integration.
+2. **From version 1.0.3**, supported devices appear automatically after the
+   next successful account refresh, normally within 15 minutes while connected.
+3. To discover the device immediately, or when using a version before 1.0.3,
+   open **Settings → Devices & services → Locus-Home → three-dot menu → Reload**
+   for your integration entry. There is no need to uninstall the integration,
+   restart Home Assistant or add the account again.
+
+If the device still does not appear, check that its product and configuration
+are supported, that it is visible under the same Locus-Home account, and that
+the integration can connect to the cloud service.
+
+When an MPC is reconfigured in the Locus-Home app, newly enabled relay or
+dimmer entities are added automatically in 1.0.3 and later. Unsupported or
+removed controls become unavailable rather than being automatically deleted.
+Existing entity IDs are retained. Reload the integration to refresh device
+names or if a device changes product type.
+
+### Common problems
+
 | Problem | What to check |
 | --- | --- |
 | Integration not listed | Confirm the folder path and restart Home Assistant. |
 | Sign-in fails | Verify the Locus-Home account email, password and internet access. |
-| Newly added devices do not appear | Check that supported devices are configured in the app under the same account. Wait for the next successful refresh (normally within 15 minutes), or reload the integration entry. |
+| Newly added devices do not appear | Check that supported devices are configured in the app under the same account. From 1.0.3, wait for the next successful refresh (normally within 15 minutes), or reload the integration entry. Earlier versions require a reload. |
 | Switch is unavailable | Check that the device and cloud service are online. The integration reconnects and refreshes the devices automatically; resolve any reauthentication prompt. |
 | State does not change immediately | Check the actual device and Locus-Home app; do not assume the command succeeded or repeatedly toggle the device. |
 | Device command could not be confirmed by broker | The integration invalidates the connection and reconnects. Wait for availability and check the actual state before deciding whether to send another command. |

@@ -14,8 +14,10 @@ embed the complete Swedish information page and smaller compatibility panels
 on the existing website and product pages. WordPress reads only public,
 stable GitHub release metadata (`website/release-info.json` at the release
 tag). The initial v1.0.0 has a bundled fallback. Update the version, supported
-products and Swedish customer-facing highlights in that JSON file for every
-new stable HA release. Publish the release only after those changes are
+products, Swedish customer-facing highlights and FAQ entries in that JSON
+file for every new stable HA release. WordPress plugin 1.0.1 and later render
+the FAQ from the published release metadata; older releases use safe default
+questions. The standalone page uses the same FAQ source. Publish the release only after those changes are
 reviewed. No WordPress credentials or Locus-Home backend access are needed.
 
 ## Preview and standalone deployment
@@ -36,7 +38,8 @@ wording when the distribution status changes.
 ## Keep the page current
 
 After updating the integration version in
-`custom_components/locus_home/manifest.json` or changing the approved banner,
+`custom_components/locus_home/manifest.json`, the FAQ in
+`website/release-info.json` or changing the approved banner,
 run from the repository root:
 
 ```bash
@@ -44,7 +47,7 @@ python website/sync.py
 python website/sync.py --check
 ```
 
-The version and banner are synchronized into the standalone HTML file and
+The version, banner and FAQ are synchronized into the standalone HTML file and
 checked by the automated test suite. Edit user-facing Swedish explanations
 directly in `index.html` when the supported functionality or release status
 changes. Include the updated page in the same PR as each relevant release.

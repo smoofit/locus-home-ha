@@ -92,6 +92,10 @@
     .step { border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
     .step h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 1.18rem; }
     .step h3::before { counter-increment: step; content: counter(step); display: grid; place-items: center; flex: 0 0 32px; height: 32px; border-radius: 50%; background: #e5edf5; font-size: .9rem; color: var(--blue-dark); letter-spacing: 0; }
+    .faq { border-top: 1px solid var(--line); }
+    .faq article { max-width: 90ch; margin-top: 24px; }
+    .faq article h3 { font-size: 1.25rem; margin-bottom: 10px; }
+    .faq article p { color: var(--muted); }
     .get { background: #eaf0f6; }
     .get-grid { display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 48px; }
     .get p { color: var(--muted); margin-top: 15px; max-width: 55ch; }
@@ -285,6 +289,28 @@
       <p class="note">Integrationen stöder på/av-styrning och dimmerstyrning av kompatibla SmartRelay-enheter (MPC), beroende på produktens konfiguration. Från version 1.0.3 upptäcks nytillkomna kompatibla enheter automatiskt.
         Integrationen är molnbaserad och kräver internetanslutning. Se <a href="https://github.com/smoofit/locus-home-ha/releases">GitHub Releases</a> för tillgängliga versioner. Installera via Add from link; kataloglistning kommer senare.</p>
       <p class="note">Redan installerat manuellt? Lägg till integrationen via Marketplace utan att ta bort ditt befintliga konto. Ta först en backup och följ <a href="https://github.com/smoofit/locus-home-ha#already-installed-manually">övergångsguiden</a>.</p>
+    </section>
+
+    <section class="wrap faq" id="vanliga-fragor">
+      <h2>Vanliga frågor</h2>
+      <!-- BEGIN FAQ (managed by website/sync.py) -->
+      <article>
+        <h3>Kan jag fortsätta använda Locus-Home-appen?</h3>
+        <p>Ja. Du använder samma konto och befintligt konfigurerade produkter. Home Assistant kompletterar appen.</p>
+      </article>
+      <article>
+        <h3>Hur lägger jag till en ny Locus-Home-enhet i Home Assistant?</h3>
+        <p>Konfigurera enheten i Locus-Home-appen med samma konto som i Home Assistant. Från version 1.0.3 upptäcks kompatibla enheter automatiskt vid nästa lyckade synkronisering, normalt inom 15 minuter när integrationen är ansluten. Vill du få in enheten direkt, eller använder du en äldre version, välj Inställningar → Enheter och tjänster → Locus-Home → trepunktsmenyn → Ladda om (Reload). Du behöver inte installera om integrationen eller lägga till kontot igen.</p>
+      </article>
+      <article>
+        <h3>Behöver jag välja relä- eller dimmertyp på nytt?</h3>
+        <p>Nej. Home Assistant visar de funktioner som stöds utifrån din MPC-01:s befintliga konfiguration. Produktkonfigurationen görs i Locus-Home. Från version 1.0.3 visas nytillkomna relä- och dimmerfunktioner automatiskt. Funktioner som inte längre stöds blir otillgängliga i Home Assistant, och befintliga entitets-ID:n behålls.</p>
+      </article>
+      <article>
+        <h3>Behöver jag en molnanslutning?</h3>
+        <p>Ja, både ett Locus-Home-konto och internetanslutning krävs.</p>
+      </article>
+      <!-- END FAQ -->
     </section>
 
     <section class="get">

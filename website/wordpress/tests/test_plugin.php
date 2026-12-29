@@ -68,6 +68,42 @@ check($class::snapshot()['version'] === '1.0.0', 'baseline cached');
 $current = json_decode(file_get_contents(__DIR__ . '/../../release-info.json'), true);
 check($class::validate($current, $current['version']) !== null, 'current public metadata valid');
 
+// FAQs are optional and follow stable release metadata, not the plugin's version.
+check(strpos($class::info(), 'Hur lägger jag till en ny Locus-Home-enhet') !== false,
+    'fallback FAQ includes manual reload guidance');
+check(strpos($class::info(), 'Ladda om (Reload)') !== false, 'fallback reload action');
+check(strpos($class::info(), 'normalt inom 15 minuter') === false,
+    'older stable metadata does not advertise automatic discovery');
+$tag = 'v' . $current['version'];
+$http[$raw . $tag . $file] = response($current);
+$http[$api] = release($tag, true);
+check(!$class::refresh(), 'candidate FAQ not published');
+check(strpos($class::info(), 'normalt inom 15 minuter') === false,
+    'candidate FAQ is not visible');
+$http[$api] = release($tag);
+check($class::refresh(), 'stable FAQ metadata applied');
+check($class::snapshot()['faq_sv'] === $current['faq_sv'], 'FAQ kept across cache validation');
+check(strpos($class::info(), 'normalt inom 15 minuter') !== false,
+    'automatic discovery FAQ rendered after stable release');
+check(strpos($class::info(), 'Ladda om (Reload)') !== false, 'manual fallback remains visible');
+
+$faq = $current;
+$faq['faq_sv'][] = array('question' => 'Fråga & svar', 'answer' => 'Text med &-tecken');
+$http[$raw . $tag . $file] = response($faq);
+check($class::refresh(), 'valid new FAQ entry accepted');
+check(strpos($class::info(), 'Fråga &amp; svar') !== false, 'FAQ text escaped');
+foreach (array(null, array(), array('bad'), array(array('question' => 'Fråga', 'answer' => '<script>bad</script>')),
+    array(array('question' => '<b>Fråga</b>', 'answer' => 'Svar')),
+    array(array('question' => 'Fråga', 'answer' => str_repeat('a', 1501))),
+    array(array('question' => 'Fråga', 'answer' => 'Svar'), array('question' => 'Fråga', 'answer' => 'Dubblett'))) as $bad_faq) {
+    $invalid_faq = $current;
+    $invalid_faq['faq_sv'] = $bad_faq;
+    $http[$raw . $tag . $file] = response($invalid_faq);
+    check(!$class::refresh(), 'invalid FAQ rejected');
+    check($class::snapshot()['faq_sv'] === $faq['faq_sv'], 'last good FAQ retained');
+}
+
+
 $next = $baseline;
 $next['version'] = '1.1.0';
 $next['highlights_sv'] = array('Ny funktion & förbättring');
