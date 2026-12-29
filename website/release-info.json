@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "catalog_listed": false,
   "products": [
     {
@@ -16,9 +16,10 @@
     }
   ],
   "highlights_sv": [
+    "Nya kompatibla enheter och aktiverade funktioner upptäcks automatiskt i Home Assistant.",
     "Förbättrad upptäckt av avbruten anslutning och automatisk återanslutning.",
     "Tydligare återkoppling om enhetsstatus inte rapporteras efter ett kommando.",
     "Automatisk uppdatering av enhetsstatus vid utebliven återkoppling.",
-    "Oförändrat produktstöd samt befintliga enheter och automationer."
+    "Befintliga entitets-ID:n och automationer behålls."
   ]
 }

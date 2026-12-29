@@ -556,6 +556,24 @@ class LoopbackWssTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(self.commands, [])
             await connection.async_stop()
 
+    async def test_periodic_refresh_discovers_new_devices_without_reconnecting(self):
+        from test_dimmer import mpc
+
+        account_api = fake_api(self.profile)
+        with patch.object(mqtt, "_RECONCILE_INTERVAL", 0.05):
+            connection, devices = await self._start_with_devices(account_api)
+            lights = MagicMock()
+            unsubscribe = devices.discover("light", lights)
+            self.addCleanup(unsubscribe)
+            new = mpc(999, 2, level=40)
+            account_api.get_nodes.return_value = (*devices.nodes, new)
+            await self._wait_until(lambda: lights.called)
+            lights.assert_called_once_with((new,))
+            self.assertTrue(devices.available(999))
+            self.assertTrue(connection.connected)
+            self.assertEqual(len(self.sockets), 1)
+            self.assertEqual(self.commands, [])
+
     async def test_periodic_auth_rejection_disables_commands_and_requests_reauth(self):
         account_api = fake_api(self.profile)
         switches = store.DeviceStore()

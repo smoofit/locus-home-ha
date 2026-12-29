@@ -16,6 +16,7 @@ class DeviceStore:
         self._nodes: dict[int, Node] = {}
         self._connected = False
         self._listeners: dict[int, set[Callable[[], None]]] = {}
+        self._discovery_listeners: set[Callable[[], None]] = set()
         self._refresh_changes: dict[int, tuple[bool | None, dict[str, Value], bool, int | None]] | None = None
 
     @property
@@ -87,11 +88,15 @@ class DeviceStore:
             self.cancel_refresh()
         changed = {i for i in self._nodes.keys() | new_nodes.keys()
                    if self._nodes.get(i) != new_nodes.get(i)}
+        old_topology = {(node.id, node.nodetype, node.mode) for node in self.nodes}
         self._nodes = new_nodes
         for node_id in changed:
             self._notify(node_id)
+        if old_topology != {(node.id, node.nodetype, node.mode) for node in self.nodes}:
+            self._notify_discovery()
 
     def receive(self, payload: bytes) -> None:
+        topology_changed = False
         for update in parse_updates(payload):
             node = self.node(update.node_id)
             if node is None or node.profile is None:
@@ -125,6 +130,39 @@ class DeviceStore:
             if new_node != node:
                 self._nodes[node.id] = new_node
                 self._notify(node.id)
+                topology_changed |= mode_changed
+        if topology_changed:
+            self._notify_discovery()
+
+    def discover(
+        self, platform: str, add_nodes: Callable[[tuple[Node, ...]], None]
+    ) -> Callable[[], None]:
+        """Deliver initial and newly supported nodes once per platform setup."""
+        known: set[int] = set()
+
+        def scan() -> None:
+            new = tuple(node for node in self.for_platform(platform) if node.id not in known)
+            if new:
+                add_nodes(new)
+                # Retain IDs through removals/config changes. Existing entities become
+                # unavailable and can recover without losing their registry identity.
+                known.update(node.id for node in new)
+
+        self._discovery_listeners.add(scan)
+        try:
+            scan()
+        except BaseException:
+            self._discovery_listeners.discard(scan)
+            raise
+
+        def unsubscribe() -> None:
+            self._discovery_listeners.discard(scan)
+
+        return unsubscribe
+
+    def _notify_discovery(self) -> None:
+        for callback in tuple(self._discovery_listeners):
+            callback()
 
     def listen(self, node_id: int, callback: Callable[[], None]) -> Callable[[], None]:
         self._listeners.setdefault(node_id, set()).add(callback)

@@ -19,10 +19,15 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: LocusHomeConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     runtime = entry.runtime_data
-    async_add_entities([
-        LocusHomeDimmer(entry.unique_id, node, runtime.devices, runtime.mqtt)
-        for node in runtime.devices.for_platform("light")
-    ])
+
+    @callback
+    def add_nodes(nodes: tuple[Node, ...]) -> None:
+        async_add_entities([
+            LocusHomeDimmer(entry.unique_id, node, runtime.devices, runtime.mqtt)
+            for node in nodes
+        ])
+
+    entry.async_on_unload(runtime.devices.discover("light", add_nodes))
 
 
 class LocusHomeDimmer(LightEntity):
