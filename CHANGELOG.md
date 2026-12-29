@@ -1,5 +1,20 @@
 # Release notes
 
+## 1.0.2 — MQTT connectivity and command feedback
+
+- Faster detection of silent connection loss using a shorter MQTT keepalive.
+- Broker acknowledgment failures invalidate the session and initiate reconnect;
+  controls resume only after subscription and device/account state refresh.
+- Changed commands wait briefly for matching service-reported state. Missing
+  reports raise an uncertainty error and request a rate-limited state refresh.
+- Independent controls remain independent; newer explicit commands supersede
+  older observations of the same control. No automatic replay across sessions,
+  no optimistic state and no claim of physical device acknowledgment.
+- Added offline/loopback tests for missing acknowledgments, silent brokers,
+  missing state reports, recovery, rate limiting, and overlapping commands.
+
+No changes to product support, authentication, entity IDs or backend.
+
 ## 1.0.1 — Installation guidance and website release information
 
 - Updated recommended installation instructions for Home Assistant Marketplace via Add from link.

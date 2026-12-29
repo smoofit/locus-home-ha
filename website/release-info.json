@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "catalog_listed": false,
   "products": [
     {
@@ -16,9 +16,9 @@
     }
   ],
   "highlights_sv": [
-    "Uppdaterad installationsguide för Home Assistant Marketplace via Add from link.",
-    "Tydligare instruktioner för övergång från manuell installation utan att ta bort befintligt konto.",
-    "Aktuell produkt- och releaseinformation visas automatiskt på locus-home.se.",
-    "Inga ändringar i enhetsstyrning eller produktstöd."
+    "Förbättrad upptäckt av avbruten anslutning och automatisk återanslutning.",
+    "Tydligare återkoppling om enhetsstatus inte rapporteras efter ett kommando.",
+    "Automatisk uppdatering av enhetsstatus vid utebliven återkoppling.",
+    "Oförändrat produktstöd samt befintliga enheter och automationer."
   ]
 }

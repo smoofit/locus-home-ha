@@ -55,6 +55,8 @@ class MqttUnitTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(kwargs["username"], "fake-user")
         self.assertEqual(kwargs["password"], "fake-password")
         self.assertTrue(kwargs["clean_session"])
+        self.assertEqual(kwargs["keepalive"], 15)
+        self.assertEqual(kwargs["timeout"], 10)
         self.assertEqual(kwargs["protocol"], aiomqtt.ProtocolVersion.V311)
         self.assertLessEqual(len(kwargs["identifier"]), 23)
 
@@ -200,6 +202,8 @@ class LoopbackWssTests(unittest.IsolatedAsyncioTestCase):
         self.subscriptions = []
         self.commands = []
         self.suback_result = 1
+        self.drop_puback = False
+        self.drop_pingresp = False
         app = web.Application()
         app.router.add_get("/", self._broker)
         runner = web.AppRunner(app, access_log=None)
@@ -223,6 +227,7 @@ class LoopbackWssTests(unittest.IsolatedAsyncioTestCase):
         # Acknowledge CONNECT and record packet types only, never payloads.
         self.packet_types.append(1)
         self.sockets.append(ws)
+        first_session = len(self.sockets) == 1
         await ws.send_bytes(b"\x20\x02\x00\x00")
         if len(self.sockets) >= 2:
             self.second_connection.set()
@@ -240,9 +245,11 @@ class LoopbackWssTests(unittest.IsolatedAsyncioTestCase):
                     topic = packet[4:4+size].decode()
                     packet_id = packet[4+size:6+size]
                     self.commands.append((topic, packet[6+size:], packet[0] & 15))
-                    await ws.send_bytes(b"\x40\x02" + packet_id)
+                    if not (first_session and self.drop_puback):
+                        await ws.send_bytes(b"\x40\x02" + packet_id)
                 elif packet_type == 12:
-                    await ws.send_bytes(b"\xd0\x00")
+                    if not (first_session and self.drop_pingresp):
+                        await ws.send_bytes(b"\xd0\x00")
                 elif packet_type == 14:
                     break
         await ws.close()
@@ -294,9 +301,13 @@ class LoopbackWssTests(unittest.IsolatedAsyncioTestCase):
         connection = mqtt.MqttConnection(account_api, CREDENTIALS, tls, devices=devices)
         self.addAsyncCleanup(connection.async_stop)
         await asyncio.wait_for(connection.async_start(asyncio.create_task), 10)
-        await connection.async_set_attribute(123, "level", 0)
-        await connection.async_set_attribute(123, "state", False)
-        await connection.async_set_attribute(124, "level", 100)
+        # Independent controls can be sent while another awaits its report.
+        level = asyncio.create_task(connection.async_set_attribute(123, "level", 0))
+        await self._wait_until(lambda: len(self.commands) == 1)
+        relay = asyncio.create_task(connection.async_set_attribute(123, "state", False))
+        await self._wait_until(lambda: len(self.commands) == 2)
+        other = asyncio.create_task(connection.async_set_attribute(124, "level", 100))
+        await self._wait_until(lambda: len(self.commands) == 3)
         with self.assertRaises(mqtt.MqttConnectionError):
             await connection.async_set_attribute(124, "state", True)
         self.assertEqual(self.commands, [
@@ -306,12 +317,17 @@ class LoopbackWssTests(unittest.IsolatedAsyncioTestCase):
         ])
         self.assertEqual(devices.node(123).value("level"), 35)
         self.assertTrue(devices.node(123).value("state"))
+        self.assertFalse(level.done())
         await self._push("root/s2c/fake-user/node", b'{"group":[{"id":123,"level":0}]}')
-        await self._wait_until(lambda: devices.node(123).value("level") == 0)
+        await asyncio.wait_for(level, 2)
         self.assertTrue(devices.node(123).value("state"))
+        self.assertFalse(relay.done())
         await self._push("root/s2c/fake-user/node", b'{"group":[{"id":123,"state":0}]}')
-        await self._wait_until(lambda: devices.node(123).value("state") is False)
+        await asyncio.wait_for(relay, 2)
+        await self._push("root/s2c/fake-user/node", b'{"group":[{"id":124,"level":100}]}')
+        await asyncio.wait_for(other, 2)
         self.assertEqual(devices.node(123).value("level"), 0)
+        self.assertEqual(connection._pending_reports, {})
 
     async def test_switch_subscription_publish_update_and_reconnect(self):
         account_api = fake_api(self.profile)
@@ -333,7 +349,8 @@ class LoopbackWssTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(mqtt.MqttConnectionError):
                 await connection.async_set_attribute(123, field, value, nodetype=nodetype)
         self.assertEqual(self.commands, [])
-        await connection.async_set_attribute(123, "state", True)
+        command = asyncio.create_task(connection.async_set_attribute(123, "state", True))
+        await self._wait_until(lambda: len(self.commands) == 1)
         self.assertEqual(self.commands, [("root/c2s/fake-user/node/123/set", b'{"state":1}', 2)])
         self.assertFalse(switches.node(123).value("state"))  # PUBACK is not device confirmation.
         payload = b'{"group":[{"id":123,"state":1,"status":1}]}'
@@ -341,8 +358,10 @@ class LoopbackWssTests(unittest.IsolatedAsyncioTestCase):
         await self._push(topic, payload, retain=True)
         await asyncio.sleep(0.05)
         self.assertFalse(switches.node(123).value("state"))
+        self.assertFalse(command.done())
         await self._push(topic, payload)
-        await self._wait_until(lambda: switches.node(123).value("state") is True)
+        await asyncio.wait_for(command, 2)
+        self.assertTrue(switches.node(123).value("state"))
         await self.sockets[-1].close()
         await self._wait_until(lambda: not switches.available(123))
         with self.assertRaises(mqtt.MqttConnectionError):
@@ -357,6 +376,145 @@ class LoopbackWssTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.commands[-1], ("root/c2s/new-user/node/123/set", b'{"state":0}', 2))
         await connection.async_stop()
         self.assertFalse(switches.available(123))
+
+    async def _start_with_devices(self, account_api):
+        devices = store.DeviceStore()
+        connection = mqtt.MqttConnection(account_api, CREDENTIALS,
+            ssl.create_default_context(cafile=str(self.cert)), devices=devices)
+        self.addAsyncCleanup(connection.async_stop)
+        await asyncio.wait_for(connection.async_start(asyncio.create_task), 10)
+        return connection, devices
+
+    async def test_missing_puback_invalidates_session_and_recovers_without_replay(self):
+        self.drop_puback = True
+        account_api = fake_api(self.profile)
+        with patch.object(mqtt, "_MQTT_TIMEOUT", 1):
+            connection, devices = await self._start_with_devices(account_api)
+            with self.assertLogs(mqtt.__name__, level="WARNING") as logs:
+                with self.assertRaisesRegex(mqtt.MqttConnectionError, "confirmed by broker"):
+                    await asyncio.wait_for(connection.async_set_attribute(123, "state", True), 4)
+                self.assertFalse(connection.connected)
+                self.assertFalse(devices.available(123))
+                self.assertFalse(devices.node(123).value("state"))
+                with self.assertRaises(mqtt.MqttConnectionError):
+                    await connection.async_set_attribute(123, "state", True)
+                await self._wait_until(lambda: connection.connected)
+            self.assertIn("acknowledgment unavailable", str(logs.output))
+            self.assertNotIn("fake-user", str(logs.output))
+            self.assertNotIn("fake-password", str(logs.output))
+            self.assertTrue(devices.available(123))
+            self.assertEqual(account_api.get_nodes.await_count, 2)
+            self.assertEqual(len(self.commands), 1)
+            # A fresh explicit command may be sent only after the new discovery.
+            command = asyncio.create_task(connection.async_set_attribute(123, "state", True))
+            await self._wait_until(lambda: len(self.commands) == 2)
+            await self._push("root/s2c/fake-user/node", b'{"group":[{"id":123,"state":1}]}')
+            await asyncio.wait_for(command, 2)
+
+    async def test_silent_broker_detected_by_keepalive(self):
+        self.drop_pingresp = True
+        account_api = fake_api(self.profile)
+        with patch.object(mqtt, "_KEEPALIVE", 1):
+            connection, devices = await self._start_with_devices(account_api)
+            states = []
+            unsubscribe = devices.listen(123, lambda: states.append(devices.available(123)))
+            try:
+                await asyncio.wait_for(self.second_connection.wait(), 10)
+                await self._wait_until(lambda: devices.available(123))
+            finally:
+                unsubscribe()
+            self.assertIn(False, states)
+            self.assertIn(12, self.packet_types)
+            self.assertEqual(self.commands, [])
+            self.assertTrue(connection.connected)
+
+    async def test_missing_state_report_requests_refresh_without_reconnecting_or_replaying(self):
+        account_api = fake_api(self.profile)
+        connection, devices = await self._start_with_devices(account_api)
+        # Simulate a change visible in REST but a missed push update.
+        account_api.get_nodes.return_value = (switch_node(123, "Test switch", 1, True, True),)
+        with patch.object(mqtt, "_REPORT_TIMEOUT", 0.1):
+            with self.assertLogs(mqtt.__name__, level="WARNING") as logs:
+                with self.assertRaisesRegex(mqtt.MqttConnectionError, "state was not reported"):
+                    await connection.async_set_attribute(123, "state", True)
+                self.assertTrue(connection.connected)
+                await self._wait_until(lambda: devices.node(123).value("state") is True)
+            self.assertIn("refreshing state", str(logs.output))
+            self.assertNotIn("fake-user", str(logs.output))
+        self.assertEqual(account_api.get_nodes.await_count, 2)
+        self.assertEqual(len(self.sockets), 1)
+        self.assertEqual(len(self.commands), 1)
+        self.assertEqual(connection._pending_reports, {})
+
+    async def test_repeated_missing_reports_have_rate_limited_refresh(self):
+        account_api = fake_api(self.profile)
+        connection, devices = await self._start_with_devices(account_api)
+        with patch.object(mqtt, "_REPORT_TIMEOUT", 0.05), patch.object(mqtt, "_MIN_REFRESH_INTERVAL", 1):
+            with self.assertLogs(mqtt.__name__, level="WARNING"):
+                with self.assertRaises(mqtt.MqttConnectionError):
+                    await connection.async_set_attribute(123, "state", True)
+                await self._wait_until(lambda: account_api.get_nodes.await_count == 2)
+                with self.assertRaises(mqtt.MqttConnectionError):
+                    await connection.async_set_attribute(123, "state", True)
+                self.assertEqual(account_api.get_nodes.await_count, 2)
+                await self._wait_until(lambda: account_api.get_nodes.await_count == 3)
+        self.assertEqual(len(self.commands), 2)  # Only the two explicit commands.
+        self.assertFalse(devices.node(123).value("state"))
+        self.assertTrue(connection.connected)
+
+    async def test_newer_command_supersedes_only_same_control(self):
+        account_api = fake_api(self.profile)
+        connection, devices = await self._start_with_devices(account_api)
+        first = asyncio.create_task(connection.async_set_attribute(123, "state", True))
+        await self._wait_until(lambda: len(self.commands) == 1)
+        # Already reported off: no new update is required for this request.
+        await asyncio.wait_for(connection.async_set_attribute(123, "state", False), 2)
+        await asyncio.wait_for(first, 2)
+        self.assertEqual(len(self.commands), 2)
+        self.assertEqual(connection._pending_reports, {})
+        self.assertEqual(account_api.get_nodes.await_count, 1)
+        self.assertFalse(devices.node(123).value("state"))
+
+    async def test_disconnect_while_waiting_for_report_aborts_command(self):
+        account_api = fake_api(self.profile)
+        connection, devices = await self._start_with_devices(account_api)
+        command = asyncio.create_task(connection.async_set_attribute(123, "state", True))
+        await self._wait_until(lambda: len(self.commands) == 1)
+        await asyncio.sleep(0.05)  # Allow PUBACK to be processed.
+        self.assertFalse(command.done())
+        await self.sockets[0].close()
+        with self.assertRaisesRegex(mqtt.MqttConnectionError, "outcome unknown"):
+            await asyncio.wait_for(command, 2)
+        self.assertFalse(devices.available(123))
+        await self._wait_until(lambda: devices.available(123))
+        self.assertEqual(len(self.commands), 1)
+        self.assertEqual(connection._pending_reports, {})
+
+    async def test_device_offline_while_waiting_does_not_disconnect_account(self):
+        account_api = fake_api(self.profile)
+        connection, devices = await self._start_with_devices(account_api)
+        command = asyncio.create_task(connection.async_set_attribute(123, "state", True))
+        await self._wait_until(lambda: len(self.commands) == 1)
+        await self._push("root/s2c/fake-user/node", b'{"group":[{"id":123,"status":2}]}')
+        with self.assertRaisesRegex(mqtt.MqttConnectionError, "outcome unknown"):
+            await asyncio.wait_for(command, 2)
+        self.assertFalse(devices.available(123))
+        self.assertTrue(connection.connected)
+        self.assertEqual(len(self.sockets), 1)
+        self.assertEqual(len(self.commands), 1)
+
+    async def test_cancelled_observation_removes_listener_and_pending_command(self):
+        account_api = fake_api(self.profile)
+        connection, devices = await self._start_with_devices(account_api)
+        command = asyncio.create_task(connection.async_set_attribute(123, "state", True))
+        await self._wait_until(lambda: bool(devices._listeners))
+        command.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await command
+        self.assertEqual(connection._pending_reports, {})
+        self.assertEqual(devices._listeners, {})
+        self.assertTrue(connection.connected)
+        self.assertEqual(len(self.commands), 1)
 
     async def test_initial_queued_status_update_and_unknown_state_block_commands(self):
         account_api = fake_api(self.profile)

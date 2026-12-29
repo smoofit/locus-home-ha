@@ -28,7 +28,7 @@ no device reconfiguration, separate MQTT setup, or change to the Locus-Home
 app, backend or firmware required. It does not offer a local/offline control
 mode. A working internet connection and Locus-Home account are required.
 
-**Release status:** Version 1.0.1, early access for final acceptance testing.
+**Release status:** Version 1.0.2, early access for final acceptance testing.
 Relay functionality has been verified in a real Home Assistant installation.
 The repository is public; Marketplace catalog inclusion and final live
 validation are pending.
@@ -182,6 +182,17 @@ command. Acceptance by the cloud service is not proof of physical actuation.
 An observed offline device or disconnected integration is unavailable. If a
 reported control state is unknown, control is refused until a valid state is
 received. A failed command is not automatically repeated by the integration.
+
+If the broker does not acknowledge a command, the integration makes the
+connection unavailable and starts recovery with refreshed account/device
+information. If a changed state is not reported within eight seconds after
+broker acknowledgment, the action reports an uncertain outcome and requests
+a rate-limited state refresh without automatically resending the command or
+reconnecting solely because one device did not report. An already matching
+reported value, or a later explicit command to the same control, does not
+require waiting for another matching report. Reported state is not a
+command-specific or physical acknowledgment.
+
 A separate account and state check runs approximately every 15 minutes while connected, so missed
 updates and changes to account access can be reconciled. This is supplementary
 to live updates; it is not a real-time safety mechanism.
@@ -216,6 +227,8 @@ Uninstalling does not delete your Locus-Home account or physical devices.
 | No devices appear | Check that supported devices exist in the Locus-Home app under the same account; reload the entry. |
 | Switch is unavailable | Check that the device and cloud service are online. The integration reconnects and refreshes the devices automatically; resolve any reauthentication prompt. |
 | State does not change immediately | Check the actual device and Locus-Home app; do not assume the command succeeded or repeatedly toggle the device. |
+| Device command could not be confirmed by broker | The integration invalidates the connection and reconnects. Wait for availability and check the actual state before deciding whether to send another command. |
+| Requested device state was not reported | The broker accepted the command, but the expected state was not observed within the report window. A state refresh is requested. Check the actual device and app; the command may still have taken effect. |
 | Icon is absent | Use Home Assistant 2026.3 or later, ensure the `brand` folder was copied, and refresh the browser. |
 
 For long-term testing, check **Settings → System → Logs**. Enable debug
@@ -251,6 +264,12 @@ for this release before general availability.
 - [ ] A temporary connection loss renders switches unavailable; once restored,
   ability to control only resumes after a refreshed account/device list.
 - [ ] An offline device is unavailable and recovers when its status changes.
+- [ ] With a non-critical test load, briefly interrupt the HA network connection
+  and verify that an attempted action reports uncertainty or unavailability,
+  that the integration recovers automatically, and that no old command is
+  replayed. Check actual device and app state before a new action.
+- [ ] Verify ordinary relay and dimmer commands and rapid changes on a
+  non-critical load; ensure the final reported state matches the app.
 - [ ] Review logs for repeated errors or unexpected resource growth. Confirm
   refreshed state matches the app after the connection is restored.
 
