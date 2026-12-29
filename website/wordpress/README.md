@@ -49,6 +49,18 @@ Vill du först bara publicera informationssidan kan steg 4–6 vänta. Sökväge
 Pluginet skapar inte en sida åt dig och ändrar inte befintliga sidor,
 WooCommerce-produkter eller temafiler.
 
+### Uppgradera till WordPress-plugin 1.0.1
+
+Ladda upp den nya ZIP-filen via **Tillägg → Lägg till nytt tillägg → Ladda upp
+tillägg** och välj att ersätta det befintliga tillägget. Befintliga shortcodes,
+sidor och cachelagrad releaseinformation behålls. Ingen ändring i Divi behövs.
+
+FAQ visas nu från publicerad releaseinformation när den innehåller
+`faq_sv`. Äldre releaser visar säkra standardfrågor, inklusive hur man laddar
+om integrationen för att upptäcka nya enheter. Informationen om automatisk
+upptäckt visas först när v1.0.3 eller en senare release med motsvarande FAQ
+har publicerats och hämtats. Pluginversionen är oberoende av HA-versionen.
+
 ### SEO
 
 Föreslagen SEO-titel: **Locus-Home för Home Assistant – smart relästyrning och automation**.
@@ -108,7 +120,10 @@ installerar du en ny ZIP; WordPress kan uppdatera en befintlig plugin från ZIP.
 1. Uppdatera `website/release-info.json` med samma version som
    integrationsmanifestet. Skriv korta kundanpassade svenska releasepunkter.
    Lägg bara till produkt-ID, namn, produktens permanenta butikssökväg och
-   stödda funktioner som har verifierats. Håll `catalog_listed` false tills
+   stödda funktioner som har verifierats. Behåll och uppdatera `faq_sv` vid
+   behov: en lista med högst 20 frågor och svar i ren text (`question`, `answer`).
+   Förändringar i denna lista kräver inte en ny WordPress-pluginversion.
+   Håll `catalog_listed` false tills
    Marketplace-katalogen faktiskt listar Locus-Home.
 2. Se över den fristående sidan och kör `python website/sync.py`.
 3. Kör testerna, granska PR och publicera den stabila GitHub-releasen från
@@ -118,7 +133,9 @@ installerar du en ny ZIP; WordPress kan uppdatera en befintlig plugin från ZIP.
 
 Schema 1 är avsiktligt litet och innehåller endast publika texter, stabila
 produkt-ID:n, lokala sökvägar i formen `/produkt/slug/` och katalogstatus.
-Nya produkter kan läggas till utan PHP-ändring. Ändra inte fältens betydelse
+Nya produkter och FAQ-texter kan läggas till utan PHP-ändring. Det valfria
+`faq_sv`-fältet är bakåtkompatibelt med äldre snapshots och pluginversioner.
+Ändra inte fältens betydelse
 utan att uppdatera plugin och schema. `baseline.json` är en fast snapshot
 av v1.0.0 och ska **inte** synkas mot en utvecklingsversion.
 

@@ -22,6 +22,23 @@ class WordPressTests(unittest.TestCase):
         self.assertTrue(info["highlights_sv"])
         self.assertEqual(len({p["id"] for p in info["products"]}), len(info["products"]))
 
+    def test_release_faq_has_unique_plain_text_entries(self):
+        info = json.loads((ROOT / "website/release-info.json").read_text("utf-8"))
+        faq = info["faq_sv"]
+        self.assertTrue(1 <= len(faq) <= 20)
+        self.assertEqual(len({item["question"] for item in faq}), len(faq))
+        for item in faq:
+            self.assertEqual(set(item), {"question", "answer"})
+            for field, limit in (("question", 250), ("answer", 1500)):
+                value = item[field]
+                self.assertTrue(value.strip())
+                self.assertLessEqual(len(value.encode("utf-8")), limit)
+                self.assertNotRegex(value, r"[<>\x00-\x1f\x7f]")
+        discovery = next(item for item in faq if "ny Locus-Home-enhet" in item["question"])
+        self.assertIn("normalt inom 15 minuter", discovery["answer"])
+        self.assertIn("Ladda om (Reload)", discovery["answer"])
+        self.assertIn("1.0.3", discovery["answer"])
+
     def test_bundled_baseline_stays_initial_release(self):
         baseline = json.loads((build_plugin.SOURCE / "baseline.json").read_text("utf-8"))
         self.assertEqual(baseline["version"], "1.0.0")

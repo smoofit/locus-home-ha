@@ -28,10 +28,10 @@ no device reconfiguration, separate MQTT setup, or change to the Locus-Home
 app, backend or firmware required. It does not offer a local/offline control
 mode. A working internet connection and Locus-Home account are required.
 
-**Release status:** Version 1.0.2, early access for final acceptance testing.
+**Release status:** Version 1.0.3 in the source tree. See [GitHub Releases](https://github.com/smoofit/locus-home-ha/releases) for published versions.
 Relay functionality has been verified in a real Home Assistant installation.
-The repository is public; Marketplace catalog inclusion and final live
-validation are pending.
+Marketplace catalog inclusion is pending. Unreleased changes require live
+acceptance testing before publication.
 
 See [CHANGELOG.md](CHANGELOG.md) for version history and release notes.
 
@@ -151,9 +151,9 @@ For installations without Marketplace/HACS, see the
   a threshold), then choose the Locus-Home switch as the action target and
   select **Turn on** or **Turn off**. Standard `switch.turn_on` and
   `switch.turn_off` actions are supported.
-- **Discover newly added devices:** Add them in the Locus-Home app first,
-  then reload the integration entry in Home Assistant. Reload after changing its load configuration or name in the app to refresh
-  the available entities and device information.
+- **Discover newly added devices:** From version 1.0.3, supported devices
+  and newly enabled relay/dimmer entities appear automatically. See
+  [how to add a new device](#how-do-i-add-a-new-locus-home-device-after-setup).
 
 ### Automation examples
 
@@ -194,7 +194,7 @@ require waiting for another matching report. Reported state is not a
 command-specific or physical acknowledgment.
 
 A separate account and state check runs approximately every 15 minutes while connected, so missed
-updates and changes to account access can be reconciled. This is supplementary
+updates, new devices, and changes to account access can be reconciled. This is supplementary
 to live updates; it is not a real-time safety mechanism.
 
 **Do not use the cloud integration as the sole protection for heating,
@@ -220,11 +220,36 @@ Uninstalling does not delete your Locus-Home account or physical devices.
 
 ## 6. Troubleshooting
 
+### Frequently asked questions
+
+#### How do I add a new Locus-Home device after setup?
+
+1. Add and configure the device in the Locus-Home app, using the same account
+   as your Home Assistant integration.
+2. **From version 1.0.3**, supported devices appear automatically after the
+   next successful account refresh, normally within 15 minutes while connected.
+3. To discover the device immediately, or when using a version before 1.0.3,
+   open **Settings → Devices & services → Locus-Home → three-dot menu → Reload**
+   for your integration entry. There is no need to uninstall the integration,
+   restart Home Assistant or add the account again.
+
+If the device still does not appear, check that its product and configuration
+are supported, that it is visible under the same Locus-Home account, and that
+the integration can connect to the cloud service.
+
+When an MPC is reconfigured in the Locus-Home app, newly enabled relay or
+dimmer entities are added automatically in 1.0.3 and later. Unsupported or
+removed controls become unavailable rather than being automatically deleted.
+Existing entity IDs are retained. Reload the integration to refresh device
+names or if a device changes product type.
+
+### Common problems
+
 | Problem | What to check |
 | --- | --- |
 | Integration not listed | Confirm the folder path and restart Home Assistant. |
 | Sign-in fails | Verify the Locus-Home account email, password and internet access. |
-| No devices appear | Check that supported devices exist in the Locus-Home app under the same account; reload the entry. |
+| Newly added devices do not appear | Check that supported devices are configured in the app under the same account. From 1.0.3, wait for the next successful refresh (normally within 15 minutes), or reload the integration entry. Earlier versions require a reload. |
 | Switch is unavailable | Check that the device and cloud service are online. The integration reconnects and refreshes the devices automatically; resolve any reauthentication prompt. |
 | State does not change immediately | Check the actual device and Locus-Home app; do not assume the command succeeded or repeatedly toggle the device. |
 | Device command could not be confirmed by broker | The integration invalidates the connection and reconnects. Wait for availability and check the actual state before deciding whether to send another command. |
@@ -263,6 +288,12 @@ for this release before general availability.
   receives updates and controls devices after several token renewal intervals.
 - [ ] A temporary connection loss renders switches unavailable; once restored,
   ability to control only resumes after a refreshed account/device list.
+- [ ] Add a newly configured supported device in Locus-Home while Home Assistant
+  is running. Within the next successful account refresh, verify that it appears
+  without reloading and can be controlled.
+- [ ] Change a non-critical MPC load configuration in Locus-Home. Verify that
+  newly enabled controls appear, disabled controls become unavailable, and
+  restoring the original configuration reuses existing entity IDs.
 - [ ] An offline device is unavailable and recovers when its status changes.
 - [ ] With a non-critical test load, briefly interrupt the HA network connection
   and verify that an attempted action reports uncertainty or unavailability,

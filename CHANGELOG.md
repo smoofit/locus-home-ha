@@ -1,5 +1,18 @@
 # Release notes
 
+## 1.0.3 — Dynamic device discovery
+
+- Includes the connectivity and command feedback improvements from 1.0.2.
+- Automatically add supported devices and newly enabled relay/dimmer entities
+  when the existing account refresh or a known device configuration update
+  is received. No additional polling or integration reload is required.
+- Preserve existing entity IDs and automations; unavailable or removed
+  controls are not automatically deleted from the entity registry.
+- Added discovery, lifecycle, authorization and periodic refresh tests.
+
+No changes to authentication, device protocols, firmware or backend.
+The 1.0.2 changes were accepted in long-term testing but not released separately.
+
 ## 1.0.2 — MQTT connectivity and command feedback
 
 - Faster detection of silent connection loss using a shorter MQTT keepalive.

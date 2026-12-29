@@ -1,6 +1,7 @@
-"""Keep the standalone marketing page in sync with approved assets/version."""
+"""Keep the standalone marketing page in sync with approved assets, version and FAQ."""
 import argparse
 import base64
+from html import escape
 import json
 from pathlib import Path
 import re
@@ -31,8 +32,23 @@ def synchronized_page():
         lambda match: f"{match[1]}data:image/webp;base64,{banner}{match[2]}",
         page,
     )
-    if versions != 1 or images != 1:
-        raise ValueError("Expected exactly one managed version and banner")
+    info = json.loads((ROOT / "website/release-info.json").read_text(encoding="utf-8"))
+    faq = info["faq_sv"]
+    faq_html = "\n".join(
+        "      <article>\n"
+        f"        <h3>{escape(item['question'])}</h3>\n"
+        f"        <p>{escape(item['answer'])}</p>\n"
+        "      </article>"
+        for item in faq
+    )
+    page, faqs = re.subn(
+        r'(<!-- BEGIN FAQ \(managed by website/sync\.py\) -->).*?(<!-- END FAQ -->)',
+        lambda match: f"{match[1]}\n{faq_html}\n      {match[2]}",
+        page,
+        flags=re.DOTALL,
+    )
+    if versions != 1 or images != 1 or faqs != 1:
+        raise ValueError("Expected exactly one managed version, banner and FAQ")
     return page
 
 
