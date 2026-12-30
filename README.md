@@ -28,12 +28,17 @@ no device reconfiguration, separate MQTT setup, or change to the Locus-Home
 app, backend or firmware required. It does not offer a local/offline control
 mode. A working internet connection and Locus-Home account are required.
 
-**Release status:** Version 1.0.3 in the source tree. See [GitHub Releases](https://github.com/smoofit/locus-home-ha/releases) for published versions.
-Relay functionality has been verified in a real Home Assistant installation.
-Marketplace catalog inclusion is pending. Unreleased changes require live
-acceptance testing before publication.
+**Verified functionality:** Relay and dimmer control have been tested with
+physical MPC-01 (SmartRelay) hardware in Home Assistant. Tests include on/off
+control, brightness at 1%, 50% and 100%, state feedback in both Home Assistant
+and the Locus-Home app, and independent relay and dimmer control on a combined
+configuration. Extended operation, reconnection, token renewal and automatic
+device discovery have been confirmed through live testing and feedback from
+additional testers.
 
-See [CHANGELOG.md](CHANGELOG.md) for version history and release notes.
+Locus-Home is available as a custom Marketplace repository. Inclusion in the
+default catalog is pending. See [GitHub Releases](https://github.com/smoofit/locus-home-ha/releases)
+for published versions and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## 1. Requirements
 
@@ -256,7 +261,7 @@ names or if a device changes product type.
 | Requested device state was not reported | The broker accepted the command, but the expected state was not observed within the report window. A state refresh is requested. Check the actual device and app; the command may still have taken effect. |
 | Icon is absent | Use Home Assistant 2026.3 or later, ensure the `brand` folder was copied, and refresh the browser. |
 
-For long-term testing, check **Settings → System → Logs**. Enable debug
+For troubleshooting, check **Settings → System → Logs**. Enable debug
 logging for the integration temporarily if needed. Connection, reauthentication
 and account/state reconciliation messages are intentionally generic. Report the
 integration/HA versions and error category, not raw payloads or credentials.
@@ -269,40 +274,6 @@ or MQTT credentials. Protect access to the Home Assistant configuration, logs
 and backups. Do not share full configuration files or raw diagnostic dumps.
 See [SECURITY.md](SECURITY.md) for private vulnerability reporting and
 responsible handling of credentials.
-
-## Long-term validation checklist
-
-Use non-critical test devices throughout. Complete the following acceptance checks
-for this release before general availability.
-
-- [ ] Fresh installation and account sign-in work.
-- [ ] Initial states match the Locus-Home app; switching and state feedback
-  work in both directions.
-- [ ] Dimmer-only and combined configurations expose the correct entities;
-  brightness and on/off feedback work in both directions without changing
-  the relay. Verify 0%, 1%, 50% and 100% on a non-critical load.
-- [ ] A Home Assistant automation controls a supported device correctly.
-- [ ] Restart/reload preserves entity identities, connects again and does not
-  require the password under normal conditions.
-- [ ] Leave the integration running for at least 24–72 hours. Confirm it still
-  receives updates and controls devices after several token renewal intervals.
-- [ ] A temporary connection loss renders switches unavailable; once restored,
-  ability to control only resumes after a refreshed account/device list.
-- [ ] Add a newly configured supported device in Locus-Home while Home Assistant
-  is running. Within the next successful account refresh, verify that it appears
-  without reloading and can be controlled.
-- [ ] Change a non-critical MPC load configuration in Locus-Home. Verify that
-  newly enabled controls appear, disabled controls become unavailable, and
-  restoring the original configuration reuses existing entity IDs.
-- [ ] An offline device is unavailable and recovers when its status changes.
-- [ ] With a non-critical test load, briefly interrupt the HA network connection
-  and verify that an attempted action reports uncertainty or unavailability,
-  that the integration recovers automatically, and that no old command is
-  replayed. Check actual device and app state before a new action.
-- [ ] Verify ordinary relay and dimmer commands and rapid changes on a
-  non-critical load; ensure the final reported state matches the app.
-- [ ] Review logs for repeated errors or unexpected resource growth. Confirm
-  refreshed state matches the app after the connection is restored.
 
 ## Contributing and release
 
@@ -323,7 +294,7 @@ Additional Modbus profiles are not implemented until their client contracts
 are verified.
 
 See [MARKETPLACE.md](MARKETPLACE.md) for Marketplace distribution
-preparation, candidate packaging and the approval checklist. These tools
+preparation, candidate packaging and the maintainer release procedure. These tools
 do not publish the integration automatically.
 
 Run offline tests with Python 3.12+ and OpenSSL CLI available:
@@ -337,9 +308,11 @@ Tests use synthetic data and a loopback-only broker; they never contact live
 services. The repository must contain only the minimum external client
 contract and approved brand assets. Never commit account credentials,
 internal service documentation, private keys or real customer payloads.
-Catalog submission requires approval after the remaining live validation,
-server-side authorization review and distribution/security review. Passing client tests alone does not certify the cloud service or
-physical equipment.
+The service operator, Smoofit AB, has confirmed that access to devices is
+restricted to the user's account-authorized devices through the authenticated
+REST API and account-scoped MQTT credentials. The public distribution tree
+has been reviewed for sensitive material. Client-side tests are not a
+certification of the cloud service or physical equipment.
 
 ## License
 

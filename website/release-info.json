@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "catalog_listed": false,
   "products": [
     {
@@ -16,6 +16,7 @@
     }
   ],
   "highlights_sv": [
+    "Relä- och dimmerstyrning har verifierats på fysisk MPC-01, inklusive separat styrning och återrapporterad status.",
     "Nya kompatibla enheter och aktiverade funktioner upptäcks automatiskt i Home Assistant.",
     "Förbättrad upptäckt av avbruten anslutning och automatisk återanslutning.",
     "Tydligare återkoppling om enhetsstatus inte rapporteras efter ett kommando.",
