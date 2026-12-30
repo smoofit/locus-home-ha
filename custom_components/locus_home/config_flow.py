@@ -65,7 +65,7 @@ class LocusHomeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 )
                 await self.async_set_unique_id(profile.account_id(tokens.uid))
                 if reauth:
-                    self._abort_if_unique_id_mismatch()
+                    self._abort_if_unique_id_mismatch(reason="wrong_account")
                 else:
                     self._abort_if_unique_id_configured()
                 data = {
