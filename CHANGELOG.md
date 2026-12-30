@@ -1,5 +1,10 @@
 # Release notes
 
+## Unreleased
+
+- Display the existing translated wrong-account message when reauthentication
+  uses a different account; the original account remains unchanged.
+
 ## 1.0.4 — Hardware validation and release documentation
 
 - Documented real-hardware verification of relay and dimmer control on MPC-01,
