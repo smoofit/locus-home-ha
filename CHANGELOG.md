@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.0.4 — Hardware validation and release documentation
+
+- Documented real-hardware verification of relay and dimmer control on MPC-01,
+  including bidirectional state feedback and independent controls.
+- Recorded live testing and account-scoped access confirmation by the service operator.
+- Updated user-facing documentation and moved the recurring live regression
+  test procedure to maintainer documentation.
+- Synchronized website release metadata. Marketplace catalog inclusion is pending.
+
+No changes to integration functionality, device support, authentication, MQTT,
+entity IDs, configuration, firmware or backend.
+
 ## 1.0.3 — Dynamic device discovery
 
 - Includes the connectivity and command feedback improvements from 1.0.2.

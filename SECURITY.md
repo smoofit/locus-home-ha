@@ -31,9 +31,11 @@ physical devices without authorization.
 Only the required client-facing interface belongs in this repository. Do not
 include internal service or device implementation details, signing keys,
 service-account keys, privileged credentials, or customer data. Only production client settings are included. Review the release tree
-before opening external access.
+for each public release.
 
 Standard client-side validation is defense in depth, not the authorization
-boundary. The existing service must enforce account/device authorization and
-session/credential revocation independently. Review those controls before
-public distribution. Do not rely on obscurity of client-side configuration.
+boundary. The service operator has confirmed account-scoped device access through
+the authenticated REST API and MQTT credentials. Server-side account/device
+authorization and session/credential revocation remain essential independent
+controls and are reviewed as relevant to future changes. Do not rely on
+obscurity of client-side configuration.
